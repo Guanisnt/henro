@@ -147,11 +147,28 @@ footer{padding:16px max(3vw,16px);font-size:13px;color:var(--mute);border-top:1p
 footer a{color:inherit}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr);height:auto}.pane{height:46vh;min-height:300px}.below{grid-template-columns:minmax(0,1fr)}.gut{display:none}}
 @media(max-width:600px){.cols,.opts{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr);gap:4px}.day .sight{grid-template-columns:minmax(0,1fr)}.day .sight img,.day .ph{width:100%;height:auto;aspect-ratio:3/2}.stats{margin-inline-start:0}}
+.sp{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:12px;max-width:min(440px,100%)}
+.sp img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--land);flex:none}
+.sp .t{display:grid;line-height:1.25;min-width:0;width:170px}
+.sp .t b,.sp .t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp .t b{font-size:14px}.sp .t span{font-size:12px;color:var(--mute)}
+.sp .t span.arr{color:var(--red);font-weight:700}
+.sp button{min-height:36px;width:36px;padding:0;justify-content:center;flex:none}
+.sp input[type=range]{width:72px;flex:none;accent-color:var(--red)}
+.box code{font-size:14px;padding:2px 6px;border-radius:6px;background:var(--land);border:1px solid var(--line);word-break:break-all}
+@media(max-width:600px){.sp input[type=range]{display:none}.sp .t{width:auto;flex:1}}
 </style>
 </head>
 <body>
 <header>
   <h1>線上四國遍路</h1>
+  <div class="sp" id="sp" hidden>
+    <img id="spArt" alt="">
+    <div class="t"><b id="spName">Spotify</b><span id="spSub">按 ▶ 開始播放遍路歌單</span></div>
+    <button id="spPlay" aria-label="播放">▶</button>
+    <button id="spNext" aria-label="下一首">⏭</button>
+    <input type="range" id="spVol" min="0" max="100" aria-label="音量">
+  </div>
   <div class="stats" id="stats"></div>
 </header>
 <nav>
@@ -206,6 +223,16 @@ footer a{color:inherit}
     <input type="password" id="key" autocomplete="off" placeholder="AIza…">
     <div class="row"><button class="go" id="saveKey">儲存並載入地圖</button><button id="showKey">顯示</button><button id="clearKey">移除金鑰</button></div>
     <p class="small" id="keyMsg" style="margin:0"></p>
+  </div>
+  <div class="box">
+    <h3>Spotify 音樂</h3>
+    <p class="small" style="margin:0">平常隨機播放你的遍路歌單；每到一個札所按「抵達」，念完札所名稱後改播到達歌曲，播完自動回到歌單。按日文發音時音樂會暫停，等你自己再按 ▶。需要 Spotify Premium，且只能在電腦版瀏覽器播放。Client ID 和登入資料只存在這個瀏覽器裡。</p>
+    <div><label for="spCid">Client ID（Spotify Developer Dashboard 裡你建立的 app）</label><input type="text" id="spCid" autocomplete="off" placeholder="32 個英數字"></div>
+    <p class="small" style="margin:0">Redirect URI（要一字不差貼到 Dashboard）：<code id="spUri"></code> <button id="spCopy" style="min-height:32px;padding:2px 10px">複製</button></p>
+    <div><label for="spPl">遍路歌單連結</label><input type="text" id="spPl" autocomplete="off" placeholder="https://open.spotify.com/playlist/…"></div>
+    <div><label for="spSong">到達札所時播放的歌曲連結</label><input type="text" id="spSong" autocomplete="off" placeholder="https://open.spotify.com/track/…"></div>
+    <div class="row"><button class="go" id="spSaveB">儲存並登入 Spotify</button><button id="spTest">試播到達歌曲</button><button id="spOut">登出 Spotify</button></div>
+    <p class="small" id="spMsg" style="margin:0"></p>
   </div>
   <div class="box">
     <h3>遍路道路線</h3>
@@ -399,7 +426,7 @@ const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7
 let JAV=null;
 const pickVoice=()=>{try{const vs=speechSynthesis.getVoices();JAV=vs.find(v=>/^ja/i.test(v.lang)&&/Google|Kyoko|Nanami|Haruka|Ayumi/i.test(v.name))||vs.find(v=>/^ja/i.test(v.lang))||null;const m=document.getElementById('voiceMsg');if(m)m.textContent=vs.length&&!JAV?'這台電腦沒有日文語音，發音可能不正確。可在系統設定加裝日文語音。':''}catch(e){}};
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';if(JAV)u.voice=JAV;u.rate=.85;speechSynthesis.speak(u)}catch(e){}};
+const say=(t,keep)=>{if(!keep)spHush();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';if(JAV)u.voice=JAV;u.rate=.85;speechSynthesis.speak(u)}catch(e){}};
 const spk=t=>`<button type="button" class="spk" data-say="${esc(t)}" aria-label="播放日文發音" title="播放發音">${SPK}</button>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.preventDefault();e.stopPropagation();say(b.dataset.say)}},true);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -601,6 +628,7 @@ function bindSights(root){
 let pcUpload=()=>{};
 function arrive(){
   const n=S.cur+2;if(n>88)return;
+  spArrive();
   S.cur++;S.visits[n]={d:ymd(new Date()),t:''};S.sel=n;save();render();postcard(n,true);
 }
 function postcard(n,fresh){
@@ -638,7 +666,7 @@ function postcard(n,fresh){
   if(pk)$('pcRm').onclick=()=>setPc(null);
   $('pcClose').onclick=()=>$('pc').close();
   if(!$('pc').open)$('pc').showModal();
-  if(fresh)say(t.kana);
+  if(fresh)say(t.kana,true);
 }
 $('pc').addEventListener('click',e=>{if(e.target.id==='pc')$('pc').close()});
 
@@ -806,6 +834,144 @@ $('impF').onchange=async e=>{
   drag($('gb'),e=>{const r=below.getBoundingClientRect(),cs=getComputedStyle(below),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight),w=r.width-pl-pr;return clamp((e.clientX-r.left-pl)/w*100,20,80).toFixed(1)+'%'},'cardw');
   apply();
 }
+
+/* ---------- Spotify ---------- */
+const SPLS='henro-sp';let SPC={};try{SPC=JSON.parse(localStorage.getItem(SPLS))||{}}catch(e){}
+const spSave=()=>{try{localStorage.setItem(SPLS,JSON.stringify(SPC))}catch(e){}};
+const SP={player:null,dev:null,state:null,mode:'idle',resume:null,arrUri:'',seen:false,poll:0,busy:false};
+const SP_REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
+const SP_SCOPES='streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state';
+const spMsg=t=>{$('spMsg').textContent=t;if(t&&SP.player&&!location.hash.includes('setup'))$('spSub').textContent=t};
+const spId=(s,type)=>{s=(s||'').trim();const m=s.match(new RegExp('spotify:'+type+':([A-Za-z0-9]{22})'))||s.match(new RegExp('open\\.spotify\\.com/(?:intl-[a-z-]+/)?'+type+'/([A-Za-z0-9]{22})'))||s.match(/^([A-Za-z0-9]{22})$/);return m?m[1]:''};
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function spLogin(){
+  const ver=b64u(crypto.getRandomValues(new Uint8Array(48))),st=b64u(crypto.getRandomValues(new Uint8Array(12)));
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  sessionStorage.setItem('henro-sp-ver',ver);sessionStorage.setItem('henro-sp-state',st);
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:SPC.cid,response_type:'code',redirect_uri:SP_REDIRECT,code_challenge_method:'S256',code_challenge:ch,scope:SP_SCOPES,state:st});
+}
+async function spToken(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SPC.cid,...body})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token){if(j.error==='invalid_grant'&&body.grant_type==='refresh_token'){delete SPC.tok;spSave();spUI()}throw new Error(j.error_description||j.error||'HTTP '+r.status)}
+  SPC.tok={a:j.access_token,r:j.refresh_token||SPC.tok?.r,exp:Date.now()+(j.expires_in-60)*1000};spSave();return SPC.tok.a;
+}
+let spRef=null;
+function spAccess(){
+  if(!SPC.tok)return Promise.reject(new Error('還沒登入 Spotify'));
+  if(Date.now()<SPC.tok.exp)return Promise.resolve(SPC.tok.a);
+  return spRef??=spToken({grant_type:'refresh_token',refresh_token:SPC.tok.r}).finally(()=>spRef=null);
+}
+async function spApi(path,method='GET',body,again){
+  const a=await spAccess();
+  const r=await fetch('https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+a,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  if(r.status===401&&!again&&SPC.tok){SPC.tok.exp=0;return spApi(path,method,body,true)}
+  if(!r.ok){let e='';try{e=(await r.json()).error?.message}catch(_){}throw new Error(e||'HTTP '+r.status)}
+  return r.text().then(t=>t?JSON.parse(t):null).catch(()=>null);
+}
+async function spCallback(){
+  const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
+  history.replaceState(null,'',SP_REDIRECT+'#setup');route();
+  if(q.get('error')){spMsg('Spotify 登入沒有完成（'+q.get('error')+'）。');return}
+  if(q.get('state')!==sessionStorage.getItem('henro-sp-state')){spMsg('登入驗證不符，請再按一次「儲存並登入 Spotify」。');return}
+  try{await spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SP_REDIRECT,code_verifier:sessionStorage.getItem('henro-sp-ver')});spMsg('已登入 Spotify。到「遍路」頁按上方播放器的 ▶ 開始播放。')}
+  catch(e){spMsg('登入失敗：'+e.message)}
+  sessionStorage.removeItem('henro-sp-ver');sessionStorage.removeItem('henro-sp-state');
+}
+function spInit(){
+  if(!SPC.cid||!SPC.tok||SP.player||window.onSpotifyWebPlaybackSDKReady)return;
+  window.onSpotifyWebPlaybackSDKReady=()=>{
+    const p=new Spotify.Player({name:'線上四國遍路',volume:SPC.vol??0.5,getOAuthToken:cb=>spAccess().then(cb).catch(()=>spMsg('Spotify 登入已過期，請到「設定」重新登入。'))});
+    p.addListener('ready',({device_id})=>{SP.dev=device_id;spUI()});
+    p.addListener('not_ready',()=>{SP.dev=null;spUI()});
+    p.addListener('player_state_changed',s=>{SP.state=s;spWatch();spUI()});
+    p.addListener('initialization_error',()=>spMsg('這個瀏覽器不支援 Spotify 網頁播放（手機不支援），請用電腦版 Chrome、Edge 或 Firefox。'));
+    p.addListener('authentication_error',()=>spMsg('Spotify 授權失敗，請到「設定」重新登入。'));
+    p.addListener('account_error',()=>spMsg('需要 Spotify Premium 才能在網頁播放。'));
+    p.addListener('playback_error',({message})=>spMsg('播放錯誤：'+message));
+    SP.player=p;p.connect();spUI();
+  };
+  const sc=document.createElement('script');sc.src='https://sdk.scdn.co/spotify-player.js';document.head.appendChild(sc);
+}
+const spWait=ms=>new Promise(r=>setTimeout(r,ms));
+async function spPlayList(resume){
+  const id=spId(SPC.pl,'playlist');if(!id){spMsg('還沒設定遍路歌單，請到「設定」貼上歌單連結。');return}
+  const d='device_id='+SP.dev,body={context_uri:'spotify:playlist:'+id};
+  SP.mode='list';
+  if(resume?.uri){try{await spApi('/me/player/play?'+d,'PUT',{...body,offset:{uri:resume.uri},position_ms:resume.pos||0})}catch(e){resume=null}}
+  if(!resume?.uri){
+    try{const j=await spApi(`/playlists/${id}/items?limit=1&fields=total`);if(j?.total)body.offset={position:Math.floor(Math.random()*j.total)}}catch(e){}
+    await spApi('/me/player/play?'+d,'PUT',body);
+  }
+  await spWait(700);
+  spApi('/me/player/shuffle?state=true&'+d,'PUT').catch(()=>{});
+  spApi('/me/player/repeat?state=context&'+d,'PUT').catch(()=>{});
+}
+function spArrive(test){
+  const sid=spId(SPC.song,'track');
+  if(!SP.player||!SP.dev||!sid){if(test)spMsg(!sid?'還沒設定到達歌曲，或連結不是單曲（track）連結。':'播放器還沒連上，請先登入 Spotify。');return}
+  try{SP.player.activateElement()}catch(e){}
+  const s=SP.state,cur=s?.track_window?.current_track;
+  if(SP.mode==='list'&&cur&&s.context?.uri?.includes(':playlist:'))SP.resume={uri:cur.linked_from?.uri||cur.uri,pos:s.position};
+  SP.mode='arrive';SP.arrUri='spotify:track:'+sid;SP.seen=false;
+  const d='device_id='+SP.dev;
+  if(s&&!s.paused)SP.player.pause().catch(()=>{});
+  /* 抵達時會先念札所名稱：等語音念完再播到達歌曲 */
+  const go=async()=>{const t0=Date.now();await spWait(400);while(speechSynthesis.speaking&&Date.now()-t0<8000)await spWait(200);
+    if(SP.mode!=='arrive')return;
+    try{await spApi('/me/player/play?'+d,'PUT',{uris:[SP.arrUri]});spApi('/me/player/repeat?state=off&'+d,'PUT').catch(()=>{})}
+    catch(e){SP.mode='list';spMsg('播放到達歌曲失敗：'+e.message);spUI()}};
+  go();
+  clearInterval(SP.poll);SP.poll=setInterval(()=>{if(SP.mode!=='arrive'){clearInterval(SP.poll);return}SP.player.getCurrentState().then(st=>{if(st){SP.state=st;spWatch()}})},2500);
+  spUI();
+}
+function spBack(){
+  if(SP.busy)return;SP.busy=true;clearInterval(SP.poll);
+  const r=SP.resume;SP.resume=null;SP.mode='list';
+  spPlayList(r).catch(e=>spMsg('回到遍路歌單失敗：'+e.message)).finally(()=>{SP.busy=false;spUI()});
+}
+function spWatch(){
+  const s=SP.state;if(SP.mode!=='arrive'||!s)return;
+  const cur=s.track_window?.current_track,isArr=cur&&(cur.uri===SP.arrUri||cur.linked_from?.uri===SP.arrUri);
+  if(isArr&&!s.paused&&s.position>0)SP.seen=true;
+  if(!SP.seen)return;
+  if(!isArr||(s.paused&&s.position===0))spBack();
+}
+function spUI(){
+  const on=!!(SPC.cid&&SPC.tok);$('sp').hidden=!on;$('spOut').disabled=!SPC.tok;$('spTest').disabled=!SP.dev;
+  if(!on)return;
+  const s=SP.state,cur=s?.track_window?.current_track;
+  $('spPlay').textContent=s&&!s.paused?'⏸':'▶';$('spPlay').setAttribute('aria-label',s&&!s.paused?'暫停':'播放');
+  $('spName').textContent=cur?cur.name:'遍路歌單';
+  const sub=$('spSub');sub.classList.toggle('arr',SP.mode==='arrive');
+  sub.textContent=!SP.dev?'Spotify 連線中…':SP.mode==='arrive'?'抵達札所 · '+(cur?.artists||[]).map(a=>a.name).join('、'):cur?(cur.artists||[]).map(a=>a.name).join('、'):'按 ▶ 開始播放遍路歌單';
+  const im=cur?.album?.images||[];const src=(im.slice().sort((a,b)=>(a.width||0)-(b.width||0))[0]||{}).url||'';
+  if($('spArt').getAttribute('src')!==src){if(src)$('spArt').src=src;else $('spArt').removeAttribute('src')}
+  $('spVol').value=Math.round((SPC.vol??0.5)*100);
+}
+$('spPlay').onclick=()=>{
+  if(!SP.player||!SP.dev){spMsg('播放器還沒連上，請稍候。');return}
+  try{SP.player.activateElement()}catch(e){}
+  if(SP.state)SP.player.togglePlay();else spPlayList().catch(e=>spMsg('播放失敗：'+e.message));
+};
+$('spNext').onclick=()=>{if(!SP.player)return;if(SP.mode==='arrive')spBack();else SP.player.nextTrack()};
+$('spVol').oninput=e=>{SPC.vol=e.target.value/100;spSave();SP.player?.setVolume(SPC.vol)};
+$('spUri').textContent=SP_REDIRECT;
+$('spCopy').onclick=()=>navigator.clipboard?.writeText(SP_REDIRECT).then(()=>{$('spCopy').textContent='已複製'});
+$('spCid').value=SPC.cid||'';$('spPl').value=SPC.pl||'';$('spSong').value=SPC.song||'';
+$('spSaveB').onclick=()=>{
+  const cid=$('spCid').value.trim(),pl=$('spPl').value.trim(),song=$('spSong').value.trim();
+  if(!/^[0-9a-f]{32}$/i.test(cid)){spMsg('Client ID 應該是 32 個英數字，請到 Spotify Developer Dashboard 的 app 設定頁複製。');return}
+  if(pl&&!spId(pl,'playlist')){spMsg('歌單連結看不懂，請在 Spotify 歌單按「分享 → 複製歌單連結」再貼上。');return}
+  if(song&&!spId(song,'track')){spMsg('到達歌曲要用單曲連結（open.spotify.com/track/…），請在歌曲按「分享 → 複製歌曲連結」。');return}
+  const changed=cid!==SPC.cid;SPC.cid=cid;SPC.pl=pl;SPC.song=song;if(changed)delete SPC.tok;spSave();
+  if(!SPC.tok){spMsg('前往 Spotify 登入…');spLogin();return}
+  spMsg('已儲存。');spUI();
+};
+$('spTest').onclick=()=>spArrive(true);
+$('spOut').onclick=()=>{delete SPC.tok;spSave();try{SP.player?.disconnect()}catch(e){}SP.player=null;SP.dev=null;SP.state=null;SP.mode='idle';delete window.onSpotifyWebPlaybackSDKReady;spUI();spMsg('已登出 Spotify。')};
+spCallback().then(()=>{spUI();spInit()});
+function spHush(){try{if(SP.player&&SP.state&&!SP.state.paused)SP.player.pause()}catch(e){}}
 
 render();route();
 loadRoute(false).then(()=>render());
