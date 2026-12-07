@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>線上四國遍路</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a quiet, personal travel journal
+   IDEA the pilgrim's 納経帳 stamp book: each temple reached earns a vermilion seal
+   PICTURE Google map and Street View side by side, the henro trail drawn on the map
+   COLOUR white washi ground, sumi ink, indigo sea, vermilion seal accent
+   TYPE Shippori Mincho for temple names + Noto Sans TC for text
+   LAYOUT laptop: map | street view on top, temple card | sights below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14120f);--ink:light-dark(#1b1a17,#efeae0);--mute:light-dark(#6b665d,#a49d90);--line:light-dark(#e4dfd5,#37322b);--sea:light-dark(#1f3b63,#0d1a2e);--land:light-dark(#fbf8f1,#2a2621);--coast:light-dark(#c9c0ae,#4a443a);--red:light-dark(#c8321e,#ff6a4d);--panel:light-dark(#f7f4ee,#1d1a16)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.mincho{font-family:"Shippori Mincho","Noto Serif TC",serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px max(3vw,16px);border-bottom:1px solid var(--line)}
+header h1{font:800 clamp(24px,3vw,32px)/1.05 "Shippori Mincho",serif;margin:0;letter-spacing:-.02em}
+.stats{display:flex;gap:20px;flex-wrap:wrap;margin-inline-start:auto}
+.stats div{white-space:nowrap;color:var(--mute);font-size:14px}
+.stats b{display:block;color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+nav{display:flex;gap:4px;padding:0 max(3vw,16px);border-bottom:1px solid var(--line);overflow-x:auto}
+nav a{flex:none;padding:12px 16px;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent;font-weight:500}
+nav a.on{color:var(--ink);border-color:var(--red)}
+.view{display:none}.view.on{display:block}
+.stage{display:grid;grid-template-columns:var(--mapw,44%) 10px minmax(0,1fr);height:var(--stageh,min(66vh,680px))}
+.gut{background:var(--line);position:relative;touch-action:none;user-select:none;z-index:2}
+.gut::after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);border-radius:3px;background:var(--mute)}
+.gut:hover,.gut.drag{background:color-mix(in srgb,var(--red) 45%,var(--line))}
+.gv{cursor:col-resize}.gv::after{width:3px;height:36px}
+.gh{cursor:row-resize;height:10px}.gh::after{width:36px;height:3px}
+.gb{cursor:col-resize;border-radius:5px;background:transparent}.gb::after{width:3px;height:36px;top:40px}
+body.dragging{cursor:grabbing;user-select:none}body.dragging .pane{pointer-events:none}
+.pane{position:relative;background:var(--sea);overflow:hidden}
+.pane>svg,.pane>.gm{position:absolute;inset:0;width:100%;height:100%}
+.pane .note{position:absolute;left:10px;bottom:8px;color:#fff;font-size:13px;background:#0007;padding:2px 8px;border-radius:6px;pointer-events:none}
+.svoff{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;background:linear-gradient(#2b4a75,#14263f)}
+.svoff div{max-width:420px;display:grid;gap:12px}
+.below{display:grid;grid-template-columns:var(--cardw,50%) 10px minmax(0,1fr);gap:14px;padding:20px max(3vw,16px) 40px;max-width:1400px}
+.col{display:grid;gap:18px;align-content:start}
+.card{display:grid;gap:10px}
+.top{display:flex;align-items:flex-start;gap:14px}
+.seal{flex:none;width:64px;height:64px;border-radius:10px;border:3px solid var(--red);color:var(--red);display:grid;place-items:center;font:800 15px/1.1 "Shippori Mincho",serif;text-align:center;transform:rotate(-6deg)}
+.seal.off{border-style:dashed;border-color:var(--coast);color:var(--mute);transform:none}
+.card h2{font:800 34px/1.1 "Shippori Mincho",serif;margin:0;letter-spacing:-.02em}
+rt{font-size:12px;color:var(--mute);font-family:"Noto Sans TC",sans-serif;letter-spacing:0}
+body.nofuri rt{visibility:hidden}
+.meta{color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red);margin-inline-start:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{justify-content:space-between}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:hover,.btn:hover{border-color:var(--ink)}
+button:focus-visible,.btn:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 50%,transparent);outline-offset:1px}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+textarea,input[type=text],input[type=password]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+label{font-size:14px;font-weight:500}
+.phrase{background:var(--panel);border-radius:10px;padding:12px 14px}
+.phrase .jp{font:600 20px/1.5 "Shippori Mincho",serif}
+.sights{display:grid;gap:10px}
+.sight{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start}
+.sight img,.ph{width:120px;height:80px;object-fit:cover;border-radius:6px;background:var(--panel);display:block}
+.sight b{display:block}
+.sight p{margin:0;font-size:14px;color:var(--mute)}
+.sight .acts{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.sight .acts button{min-height:36px;font-size:13px;padding:4px 10px}
+h3{font-size:17px;margin:0}
+dialog{border:0;border-radius:14px;padding:20px;width:min(560px,92vw);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0005}
+dialog form{display:grid;gap:12px}
+.drop{border:2px dashed var(--coast);border-radius:10px;min-height:150px;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:14px;padding:10px;cursor:pointer}
+.drop img{max-width:100%;max-height:240px;border-radius:6px}
+.band{padding:clamp(20px,3vw,40px) max(3vw,16px);max-width:1240px;margin:0 auto}
+.day{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;padding:18px 0;border-bottom:1px solid var(--line)}
+.day time{color:var(--mute);font-size:14px;white-space:nowrap}
+.day h4{font:800 22px/1.2 "Shippori Mincho",serif;margin:0 0 4px}
+.day .sight{margin-top:10px;grid-template-columns:200px minmax(0,1fr)}
+.day .sight img,.day .ph{width:200px;height:133px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.pl{display:grid;gap:8px}
+.pi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel)}
+.pi .jp{font:600 18px/1.5 "Shippori Mincho",serif}
+.pi .zh{font-size:14px;color:var(--mute)}
+.pi.ok{outline:2px solid color-mix(in srgb,var(--red) 40%,transparent)}
+.quiz{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;margin-bottom:28px}
+.quiz .q{font:800 30px/1.3 "Shippori Mincho",serif}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opts button.right{background:#2f7d4f;border-color:#2f7d4f;color:#fff}
+.opts button.wrong{border-color:var(--red);color:var(--red)}
+.small{font-size:13px;color:var(--mute)}
+.box{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;margin-bottom:20px}
+.spk{min-height:32px;min-width:32px;padding:4px;border-radius:99px;justify-content:center;vertical-align:middle;margin-inline-start:6px;border-color:transparent;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.spk svg{width:18px;height:18px;fill:currentColor}
+.card h2 .spk{margin-inline-start:10px}
+.go-bar{position:absolute;left:10px;top:10px;z-index:3;max-width:calc(100% - 80px);background:#fffffff2;color:#1b1a17;border-radius:10px;padding:8px 12px;box-shadow:0 2px 10px #0003;font-size:14px;display:grid;gap:6px}
+.go-bar b{font-family:"Shippori Mincho",serif;font-size:16px}
+.go-bar .bar{height:6px;border-radius:3px;background:#e4dfd5;overflow:hidden}
+.go-bar .bar i{display:block;height:100%;background:#c8321e}
+.go-bar.near{background:#c8321e;color:#fff}.go-bar.near .bar{background:#fff5}.go-bar.near .bar i{background:#fff}
+.go-bar button{min-height:36px;font-size:14px;padding:4px 12px;background:#fff;color:#c8321e;border:0;font-weight:700;justify-self:start}
+#pc{width:min(460px,94vw);padding:0;overflow:hidden}
+.pcard{display:grid;background:var(--bg)}
+.pc-pic{position:relative;aspect-ratio:3/2;background:linear-gradient(160deg,#2b4a75,#14263f);overflow:hidden;display:grid;place-items:center}
+.pc-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc-pic .big{font:800 clamp(48px,14vw,84px)/1 "Shippori Mincho",serif;color:#fff;opacity:.92;letter-spacing:.04em;writing-mode:vertical-rl}
+.pc-pic .seal{position:absolute;right:16px;bottom:16px;background:#fffffff0;width:78px;height:78px;font-size:17px}
+.pc-body{padding:18px 20px 20px;display:grid;gap:10px}
+.pc-body h3{font:800 30px/1.15 "Shippori Mincho",serif}
+.pc-row{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:8px;font-size:15px;align-items:baseline}
+.pc-row span:first-child{color:var(--mute);font-size:13px}
+.pc-row .jp{font:600 18px/1.5 "Shippori Mincho",serif}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:16px 0 8px}
+.slot{aspect-ratio:1;border-radius:8px;border:2px dashed var(--line);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mute);line-height:1.2;padding:2px;min-height:0}
+.slot.got{border:2px solid var(--red);color:var(--red);font:800 13px/1.2 "Shippori Mincho",serif;cursor:pointer;background:color-mix(in srgb,var(--red) 6%,var(--bg))}
+.slot.got:hover{background:color-mix(in srgb,var(--red) 14%,var(--bg))}
+.pick{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.pick .drop{min-height:90px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;max-height:220px;overflow:auto}
+.thumbs button{padding:0;min-height:0;aspect-ratio:3/2;overflow:hidden;border-radius:6px;border:2px solid transparent}
+.thumbs button.on{border-color:var(--red)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.sight[data-sid]{cursor:zoom-in;border-radius:10px;padding:6px;margin:-6px;transition:background .2s}
+.sight[data-sid]:hover{background:var(--panel)}
+.sight[data-sid] img{transition:transform .25s ease,box-shadow .25s ease}
+.sight[data-sid]:hover img{transform:scale(1.03);box-shadow:0 6px 18px #0003}
+.lb{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;padding:56px 72px 20px;background:#0b0a09e8;backdrop-filter:blur(6px);color:#f4efe6}
+.lb[hidden]{display:none!important}
+.lb .stage-img{position:relative;width:100%;height:100%;display:grid;place-items:center;min-height:0}
+.lb img{max-width:100%;max-height:calc(100vh - 220px);max-height:calc(100dvh - 220px);object-fit:contain;border-radius:8px;box-shadow:0 20px 60px #000a;transform-origin:0 0}
+.lb .noimg{font:800 40px/1.2 "Shippori Mincho",serif;opacity:.6}
+.lb figcaption{max-width:760px;text-align:center;padding-top:14px;display:grid;gap:4px}
+.lb figcaption b{font:800 22px/1.3 "Shippori Mincho",serif}
+.lb figcaption span{font-size:15px;color:#d8d1c4}
+.lb .cnt{font-size:13px;color:#a49d90}
+.lb .x,.lb .nv{position:absolute;background:#ffffff1a;color:#fff;border:0;border-radius:99px;width:48px;height:48px;justify-content:center;font-size:22px;padding:0}
+.lb .x:hover,.lb .nv:hover{background:#ffffff33}
+.lb .x{top:12px;right:16px}
+.lb .nv{top:50%;transform:translateY(-50%)}
+.lb .pv{left:14px}.lb .nx{right:14px}
+@media(max-width:600px){.lb{padding:56px 10px 16px}.lb .nv{top:auto;bottom:14px;transform:none}}
+footer{padding:16px max(3vw,16px);font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+footer a{color:inherit}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr);height:auto}.pane{height:46vh;min-height:300px}.below{grid-template-columns:minmax(0,1fr)}.gut{display:none}}
+@media(max-width:600px){.cols,.opts{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr);gap:4px}.day .sight{grid-template-columns:minmax(0,1fr)}.day .sight img,.day .ph{width:100%;height:auto;aspect-ratio:3/2}.stats{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>線上四國遍路</h1>
+  <div class="stats" id="stats"></div>
+</header>
+<nav>
+  <a href="#walk" data-v="walk">遍路</a>
+  <a href="#journal" data-v="journal">我的遍路日誌</a>
+  <a href="#nihongo" data-v="nihongo">日本語</a>
+  <a href="#setup" data-v="setup">設定</a>
+</nav>
+
+<section class="view" id="v-walk">
+  <div class="stage">
+    <div class="pane" id="mapPane"><svg id="svgmap" role="img" aria-label="四國地圖與 88 所札所"></svg><div class="gm" id="gmap" hidden></div><div class="note" id="mapNote"></div></div>
+    <div class="gut gv" id="gv" title="拖曳調整寬度，雙擊還原" role="separator" aria-orientation="vertical"></div>
+    <div class="pane" id="svPane"><div class="go-bar" id="goBar" hidden></div><div class="gm" id="sv" hidden></div><div class="svoff" id="svOff"><div><b style="font-size:20px">街景還沒開啟</b><span>到「設定」貼上你的 Google Maps API 金鑰，這裡就會變成可以一步步走的街景。</span><a class="btn" href="#setup" style="justify-self:center">前往設定</a></div></div></div>
+  </div>
+  <div class="gut gh" id="gh" title="拖曳調整高度，雙擊還原" role="separator" aria-orientation="horizontal"></div>
+  <div class="below">
+    <div class="col">
+      <div class="card" id="card"></div>
+      <div class="phrase" id="phr"></div>
+    </div>
+    <div class="gut gb" id="gb" title="拖曳調整寬度，雙擊還原" role="separator" aria-orientation="vertical"></div>
+    <div class="col">
+      <div class="row between"><h3 id="segt"></h3><button class="go" id="addS">＋ 途中見聞</button></div>
+      <p class="small" style="margin:0">在街景看到喜歡的風景：先用系統截圖（Windows：Win+Shift+S；Mac：⌘+Ctrl+Shift+4），再按「＋ 途中見聞」貼上。會一併記下你在街景的位置與視角。</p>
+      <div class="sights" id="sights"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-journal"><div class="band">
+  <div class="row between"><h2 class="mincho" style="font-size:36px;margin:0">我的遍路日誌</h2><a class="btn" href="#setup">備份與匯入</a></div>
+  <h3 style="margin-top:20px">札所明信片冊 <span class="small" id="bookN"></span></h3>
+  <div class="book" id="book"></div>
+  <div id="days"></div>
+</div></section>
+
+<section class="view" id="v-nihongo"><div class="band">
+  <div class="row between" style="margin-bottom:16px"><h2 class="mincho" style="font-size:36px;margin:0">日本語ノート</h2><span class="small" id="voiceMsg"></span><label><input type="checkbox" id="furi" checked> 顯示假名讀音</label></div>
+  <div class="quiz" id="quiz"></div>
+  <div class="cols">
+    <div><h3 style="margin-bottom:10px">遍路用語</h3><div class="pl" id="pl-henro"></div></div>
+    <div><h3 style="margin-bottom:10px">日常用語</h3><div class="pl" id="pl-daily"></div></div>
+  </div>
+</div></section>
+
+<section class="view" id="v-setup"><div class="band">
+  <h2 class="mincho" style="font-size:36px;margin:0 0 16px">設定</h2>
+  <div class="box">
+    <h3>Google Maps API 金鑰</h3>
+    <p class="small" style="margin:0">金鑰只存在這台電腦的瀏覽器裡，不會寫進網頁檔案。</p>
+    <input type="password" id="key" autocomplete="off" placeholder="AIza…">
+    <div class="row"><button class="go" id="saveKey">儲存並載入地圖</button><button id="showKey">顯示</button><button id="clearKey">移除金鑰</button></div>
+    <p class="small" id="keyMsg" style="margin:0"></p>
+  </div>
+  <div class="box">
+    <h3>遍路道路線</h3>
+    <p class="small" style="margin:0">路線取自 OpenStreetMap 的「四国遍路」步行路線（88 段），第一次載入後會存在瀏覽器裡。</p>
+    <div class="row"><button id="reRoute">重新下載路線</button></div>
+    <p class="small" id="routeMsg" style="margin:0"></p>
+  </div>
+  <div class="box">
+    <h3>備份與匯入</h3>
+    <p class="small" style="margin:0">紀錄和截圖都存在這個瀏覽器裡。建議定期下載備份檔（含截圖），換電腦或清除瀏覽器資料時才不會遺失。</p>
+    <div class="row"><button class="go" id="exp">下載備份檔</button><button id="impB">匯入備份檔</button><input type="file" id="impF" accept="application/json,.json" hidden></div>
+    <p class="small" id="bkMsg" style="margin:0"></p>
+  </div>
+</div></section>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="放大檢視">
+  <button class="x" id="lbX" aria-label="關閉">✕</button>
+  <button class="nv pv" id="lbP" aria-label="上一張">‹</button>
+  <button class="nv nx" id="lbN" aria-label="下一張">›</button>
+  <div class="stage-img" id="lbStage"></div>
+  <figcaption id="lbCap"></figcaption>
+</div>
+
+<footer>路線資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）· 札所座標為概略值</footer>
+
+<dialog id="pc"><div class="pcard" id="pcIn"></div></dialog>
+
+<dialog id="dlg"><form method="dialog">
+  <h3 id="dlgT">新增途中見聞</h3>
+  <div class="drop" id="drop" tabindex="0">在這裡按 Ctrl+V（Mac 為 ⌘+V）貼上截圖<br>或點這裡選擇圖片檔</div>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div><label for="st">標題</label><input type="text" id="st" placeholder="例如：吉野川的夕陽"></div>
+  <div><label for="sx">心得</label><textarea id="sx"></textarea></div>
+  <div class="row" style="justify-content:flex-end"><button value="cancel" formnovalidate>取消</button><button class="go" value="ok">儲存</button></div>
+</form></dialog>
+
+<script>
+{
+const T=`霊山寺|りょうぜんじ|34.159|134.503|霊山寺 (鳴門市)
+極楽寺|ごくらくじ|34.155|134.490|極楽寺 (鳴門市)
+金泉寺|こんせんじ|34.146|134.468|金泉寺
+大日寺|だいにちじ|34.144|134.412|大日寺 (徳島県板野町)
+地蔵寺|じぞうじ|34.137|134.425|地蔵寺 (徳島県板野町)
+安楽寺|あんらくじ|34.112|134.385|安楽寺 (徳島県上板町)
+十楽寺|じゅうらくじ|34.115|134.367|十楽寺 (阿波市)
+熊谷寺|くまだにじ|34.123|134.334|熊谷寺 (阿波市)
+法輪寺|ほうりんじ|34.104|134.336|法輪寺 (阿波市)
+切幡寺|きりはたじ|34.107|134.310|切幡寺
+藤井寺|ふじいでら|34.056|134.349|藤井寺 (吉野川市)
+焼山寺|しょうさんじ|33.987|134.322|焼山寺
+大日寺|だいにちじ|34.048|134.452|大日寺 (徳島市)
+常楽寺|じょうらくじ|34.049|134.468|常楽寺 (徳島市)
+國分寺|こくぶんじ|34.054|134.473|阿波国分寺
+観音寺|かんおんじ|34.067|134.483|観音寺 (徳島市国府町観音寺)
+井戸寺|いどじ|34.077|134.490|井戸寺
+恩山寺|おんざんじ|33.964|134.603|恩山寺
+立江寺|たつえじ|33.937|134.610|立江寺 (小松島市)
+鶴林寺|かくりんじ|33.881|134.556|鶴林寺 (徳島県勝浦町)
+太龍寺|たいりゅうじ|33.882|134.588|太龍寺
+平等寺|びょうどうじ|33.862|134.632|平等寺 (阿南市)
+薬王寺|やくおうじ|33.733|134.527|薬王寺 (徳島県美波町)
+最御崎寺|ほつみさきじ|33.247|134.176|最御崎寺
+津照寺|しんしょうじ|33.287|134.151|津照寺
+金剛頂寺|こんごうちょうじ|33.311|134.124|金剛頂寺 (室戸市)
+神峯寺|こうのみねじ|33.488|133.982|神峯寺
+大日寺|だいにちじ|33.585|133.720|大日寺 (香南市)
+国分寺|こくぶんじ|33.590|133.640|土佐国分寺
+善楽寺|ぜんらくじ|33.582|133.580|善楽寺
+竹林寺|ちくりんじ|33.546|133.576|竹林寺 (高知市)
+禅師峰寺|ぜんじぶじ|33.524|133.613|禅師峰寺
+雪蹊寺|せっけいじ|33.506|133.553|雪蹊寺
+種間寺|たねまじ|33.497|133.488|種間寺
+清瀧寺|きよたきじ|33.514|133.415|清瀧寺 (土佐市)
+青龍寺|しょうりゅうじ|33.414|133.441|青龍寺 (土佐市)
+岩本寺|いわもとじ|33.212|133.135|岩本寺
+金剛福寺|こんごうふくじ|32.725|133.017|金剛福寺
+延光寺|えんこうじ|32.968|132.795|延光寺
+観自在寺|かんじざいじ|32.972|132.564|観自在寺
+龍光寺|りゅうこうじ|33.293|132.586|龍光寺 (宇和島市)
+佛木寺|ぶつもくじ|33.288|132.613|佛木寺
+明石寺|めいせきじ|33.371|132.523|明石寺
+大寶寺|だいほうじ|33.665|132.927|大寶寺
+岩屋寺|いわやじ|33.680|132.980|岩屋寺 (愛媛県久万高原町)
+浄瑠璃寺|じょうるりじ|33.765|132.816|浄瑠璃寺 (松山市)
+八坂寺|やさかじ|33.773|132.812|八坂寺 (松山市)
+西林寺|さいりんじ|33.799|132.807|西林寺 (松山市)
+浄土寺|じょうどじ|33.808|132.796|浄土寺 (松山市)
+繁多寺|はんたじ|33.821|132.801|繁多寺
+石手寺|いしてじ|33.848|132.796|石手寺
+太山寺|たいさんじ|33.894|132.709|太山寺 (松山市)
+円明寺|えんみょうじ|33.906|132.731|圓明寺
+延命寺|えんめいじ|34.044|132.980|延命寺 (今治市)
+南光坊|なんこうぼう|34.064|132.998|南光坊
+泰山寺|たいさんじ|34.057|132.979|泰山寺
+栄福寺|えいふくじ|34.040|132.960|栄福寺 (今治市)
+仙遊寺|せんゆうじ|34.030|132.952|仙遊寺
+国分寺|こくぶんじ|34.033|133.037|伊予国分寺
+横峰寺|よこみねじ|33.835|133.112|横峰寺
+香園寺|こうおんじ|33.871|133.130|香園寺
+宝寿寺|ほうじゅじ|33.879|133.137|宝寿寺
+吉祥寺|きちじょうじ|33.880|133.148|吉祥寺 (西条市)
+前神寺|まえがみじ|33.876|133.179|前神寺
+三角寺|さんかくじ|33.963|133.574|三角寺
+雲辺寺|うんぺんじ|34.035|133.722|雲辺寺
+大興寺|だいこうじ|34.089|133.717|大興寺 (三豊市)
+神恵院|じんねいん|34.135|133.646|神恵院
+観音寺|かんのんじ|34.135|133.650|観音寺 (観音寺市)
+本山寺|もとやまじ|34.148|133.698|本山寺 (三豊市)
+弥谷寺|いやだにじ|34.226|133.733|弥谷寺
+曼荼羅寺|まんだらじ|34.220|133.752|曼荼羅寺 (善通寺市)
+出釈迦寺|しゅっしゃかじ|34.215|133.751|出釈迦寺
+甲山寺|こうやまじ|34.233|133.771|甲山寺
+善通寺|ぜんつうじ|34.226|133.776|善通寺
+金倉寺|こんぞうじ|34.256|133.789|金倉寺
+道隆寺|どうりゅうじ|34.280|133.775|道隆寺
+郷照寺|ごうしょうじ|34.307|133.833|郷照寺
+天皇寺|てんのうじ|34.302|133.882|天皇寺 (坂出市)
+國分寺|こくぶんじ|34.307|133.946|讃岐国分寺
+白峯寺|しろみねじ|34.337|133.911|白峯寺
+根香寺|ねごろじ|34.354|133.962|根香寺
+一宮寺|いちのみやじ|34.297|134.017|一宮寺
+屋島寺|やしまじ|34.358|134.100|屋島寺
+八栗寺|やくりじ|34.357|134.142|八栗寺
+志度寺|しどじ|34.323|134.180|志度寺
+長尾寺|ながおじ|34.267|134.172|長尾寺
+大窪寺|おおくぼじ|34.191|134.205|大窪寺`.split('\n').map((l,i)=>{const a=l.split('|');return{n:i+1,name:a[0],kana:a[1],lat:+a[2],lng:+a[3],wt:a[4]}});
+const PREF=n=>n<=23?['徳島','発心の道場','ほっしんのどうじょう']:n<=39?['高知','修行の道場','しゅぎょうのどうじょう']:n<=65?['愛媛','菩提の道場','ぼだいのどうじょう']:['香川','涅槃の道場','ねはんのどうじょう'];
+const KORO=[12,20,21,27,60,66,81,82];
+const COAST=[[134.62,34.2],[134.6,34.08],[134.68,33.95],[134.75,33.84],[134.55,33.72],[134.35,33.55],[134.22,33.4],[134.18,33.24],[134.05,33.42],[133.9,33.5],[133.7,33.53],[133.55,33.48],[133.35,33.38],[133.25,33.2],[133.1,33.05],[133.02,32.72],[132.85,32.8],[132.65,32.88],[132.48,32.96],[132.4,33.2],[132.45,33.35],[132.02,33.34],[132.3,33.46],[132.4,33.56],[132.55,33.7],[132.66,33.85],[132.69,33.96],[132.85,34.02],[133.0,34.11],[133.1,34.05],[133.25,33.96],[133.45,33.98],[133.6,34.03],[133.68,34.14],[133.75,34.28],[133.85,34.33],[134.0,34.37],[134.1,34.38],[134.25,34.33],[134.4,34.25],[134.55,34.25]];
+const PH=[
+ {id:'h1',c:'henro',jp:'お参りします',k:'おまいりします',zh:'我來參拜了'},
+ {id:'h2',c:'henro',jp:'納経をお願いします',k:'のうきょうをおねがいします',zh:'麻煩幫我蓋納經印'},
+ {id:'h3',c:'henro',jp:'お接待ありがとうございます',k:'おせったいありがとうございます',zh:'謝謝您的接待（布施）'},
+ {id:'h4',c:'henro',jp:'同行二人',k:'どうぎょうににん',zh:'與弘法大師同行的兩人'},
+ {id:'h5',c:'henro',jp:'遍路道はどちらですか',k:'へんろみちはどちらですか',zh:'遍路道往哪個方向？'},
+ {id:'h6',c:'henro',jp:'次の札所まで何キロですか',k:'つぎのふだしょまでなんキロですか',zh:'到下一個札所幾公里？'},
+ {id:'h7',c:'henro',jp:'宿坊に泊まれますか',k:'しゅくぼうにとまれますか',zh:'可以住宿坊嗎？'},
+ {id:'h8',c:'henro',jp:'南無大師遍照金剛',k:'なむだいしへんじょうこんごう',zh:'參拜時唱誦的弘法大師寶號'},
+ {id:'d1',c:'daily',jp:'おはようございます',k:'おはようございます',zh:'早安'},
+ {id:'d2',c:'daily',jp:'すみません',k:'すみません',zh:'不好意思'},
+ {id:'d3',c:'daily',jp:'トイレはどこですか',k:'トイレはどこですか',zh:'廁所在哪裡？'},
+ {id:'d4',c:'daily',jp:'これをください',k:'これをください',zh:'請給我這個'},
+ {id:'d5',c:'daily',jp:'いくらですか',k:'いくらですか',zh:'多少錢？'},
+ {id:'d6',c:'daily',jp:'駅はどこですか',k:'えきはどこですか',zh:'車站在哪裡？'},
+ {id:'d7',c:'daily',jp:'予約しています',k:'よやくしています',zh:'我有預約'},
+ {id:'d8',c:'daily',jp:'写真を撮ってもいいですか',k:'しゃしんをとってもいいですか',zh:'可以拍照嗎？'}
+];
+const HON=`釈迦如来|阿弥陀如来|釈迦如来|大日如来|延命地蔵菩薩|薬師如来|阿弥陀如来|千手観音|釈迦如来|千手観音|薬師如来|虚空蔵菩薩|十一面観音|弥勒菩薩|薬師如来|千手観音|薬師如来|薬師如来|地蔵菩薩|地蔵菩薩|虚空蔵菩薩|薬師如来|薬師如来|虚空蔵菩薩|地蔵菩薩|薬師如来|十一面観音|大日如来|千手観音|阿弥陀如来|文殊菩薩|十一面観音|薬師如来|薬師如来|薬師如来|不動明王|五尊|千手観音|薬師如来|薬師如来|十一面観音|大日如来|千手観音|十一面観音|不動明王|薬師如来|阿弥陀如来|十一面観音|釈迦如来|薬師如来|薬師如来|十一面観音|阿弥陀如来|不動明王|大通智勝如来|地蔵菩薩|阿弥陀如来|千手観音|薬師如来|大日如来|大日如来|十一面観音|毘沙門天|阿弥陀如来|十一面観音|千手観音|薬師如来|阿弥陀如来|聖観音|馬頭観音|千手観音|大日如来|釈迦如来|薬師如来|薬師如来|薬師如来|薬師如来|阿弥陀如来|十一面観音|十一面千手観音|千手観音|千手観音|聖観音|十一面千手観音|聖観音|十一面観音|聖観音|薬師如来`.split('|');
+const HONI={'釈迦如来':['しゃかにょらい','釋迦牟尼佛'],'阿弥陀如来':['あみだにょらい','阿彌陀佛'],'大日如来':['だいにちにょらい','大日如來'],'延命地蔵菩薩':['えんめいじぞうぼさつ','延命地藏菩薩'],'薬師如来':['やくしにょらい','藥師佛'],'千手観音':['せんじゅかんのん','千手觀音'],'虚空蔵菩薩':['こくうぞうぼさつ','虛空藏菩薩'],'十一面観音':['じゅういちめんかんのん','十一面觀音'],'弥勒菩薩':['みろくぼさつ','彌勒菩薩'],'地蔵菩薩':['じぞうぼさつ','地藏菩薩'],'文殊菩薩':['もんじゅぼさつ','文殊菩薩'],'不動明王':['ふどうみょうおう','不動明王'],'五尊':['ごそん','五尊佛（不動明王、觀音、阿彌陀、藥師、地藏）'],'大通智勝如来':['だいつうちしょうにょらい','大通智勝佛'],'毘沙門天':['びしゃもんてん','毘沙門天（多聞天）'],'聖観音':['しょうかんのん','聖觀音'],'馬頭観音':['ばとうかんのん','馬頭觀音'],'十一面千手観音':['じゅういちめんせんじゅかんのん','十一面千手觀音']};
+const VOC=`お遍路さん|おへんろさん|遍路者
+白衣|はくえ|白衣（遍路裝束）
+菅笠|すげがさ|斗笠
+金剛杖|こんごうづえ|金剛杖
+納経帳|のうきょうちょう|納經帳
+御朱印|ごしゅいん|御朱印
+山門|さんもん|山門
+手水舎|ちょうずや|洗手亭
+本堂|ほんどう|本堂
+大師堂|だいしどう|大師堂
+鐘楼|しょうろう|鐘樓
+合掌|がっしょう|合掌
+線香|せんこう|線香
+蝋燭|ろうそく|蠟燭
+お賽銭|おさいせん|香油錢
+お守り|おまもり|護身符
+札所|ふだしょ|札所（參拜點）
+結願|けちがん|結願（走完 88 所）
+宿坊|しゅくぼう|寺院住宿
+遍路小屋|へんろごや|遍路休息小屋
+お接待|おせったい|接待（布施）
+道|みち|路
+山|やま|山
+海|うみ|海
+川|かわ|河
+橋|はし|橋
+坂|さか|坡道
+峠|とうげ|山口
+岬|みさき|海角
+島|しま|島
+森|もり|森林
+田んぼ|たんぼ|稻田
+空|そら|天空
+雨|あめ|雨
+朝日|あさひ|朝陽
+夕日|ゆうひ|夕陽
+桜|さくら|櫻花
+紅葉|こうよう|紅葉
+地図|ちず|地圖
+休憩|きゅうけい|休息`.split('\n').map(l=>{const a=l.split('|');return{jp:a[0],k:a[1],zh:a[2]}});
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+let JAV=null;
+const pickVoice=()=>{try{const vs=speechSynthesis.getVoices();JAV=vs.find(v=>/^ja/i.test(v.lang)&&/Google|Kyoko|Nanami|Haruka|Ayumi/i.test(v.name))||vs.find(v=>/^ja/i.test(v.lang))||null;const m=document.getElementById('voiceMsg');if(m)m.textContent=vs.length&&!JAV?'這台電腦沒有日文語音，發音可能不正確。可在系統設定加裝日文語音。':''}catch(e){}};
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';if(JAV)u.voice=JAV;u.rate=.85;speechSynthesis.speak(u)}catch(e){}};
+const spk=t=>`<button type="button" class="spk" data-say="${esc(t)}" aria-label="播放日文發音" title="播放發音">${SPK}</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.preventDefault();e.stopPropagation();say(b.dataset.say)}},true);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ruby=(t,k)=>t===k?esc(t):`<ruby>${esc(t)}<rt>${esc(k)}</rt></ruby>`;
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const $=id=>document.getElementById(id);
+const tp=n=>T[n-1];
+const wiki=t=>{const p=encodeURIComponent(t.wt.replace(/ /g,'_'));return{ja:'https://ja.wikipedia.org/wiki/'+p,zh:'https://ja-m-wikipedia-org.translate.goog/wiki/'+p+'?_x_tr_sl=ja&_x_tr_tl=zh-TW&_x_tr_hl=zh-TW'}};
+
+/* ---------- storage ---------- */
+const LS='henro-v1';
+let S;try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!S||!S.visits)S={cur:-1,sel:1,visits:{},sights:[],learned:{},furi:true,pos:null,pov:null};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open('henro',1);r.onupgradeneeded=()=>{r.result.createObjectStore('img');r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idb=(store,mode,fn)=>dbp.then(db=>new Promise((res,rej)=>{const tx=db.transaction(store,mode),st=tx.objectStore(store);const q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)}));
+const iget=(s,k)=>idb(s,'readonly',st=>st.get(k));
+const iput=(s,k,v)=>idb(s,'readwrite',st=>st.put(v,k));
+const idel=(s,k)=>idb(s,'readwrite',st=>st.delete(k));
+const IMG={};
+const fillImgs=root=>root.querySelectorAll('img[data-img]').forEach(el=>{const id=el.dataset.img;if(IMG[id]){el.src=IMG[id];return}iget('img',id).then(u=>{if(u){IMG[id]=u;el.src=u}}).catch(()=>{})});
+
+/* ---------- route (OpenStreetMap) ---------- */
+let ROUTE=null; // {segs:{n:[[lat,lng],...][]}, km:{n:number}}
+const OVQ='[out:json][timeout:180];relation(13653655)->.sup;.sup out body;rel(r.sup)->.s;.s out body;way(r.s);out skel geom;';
+const OV=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const segNo=(name,fallback)=>{const m=/(\d+)\s*番/.exec(String(name||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)));return m&&+m[1]>=1&&+m[1]<=88?+m[1]:fallback};
+function buildRoute(d){
+  const els=d.elements||[],ways={},rels={};let sup=null;
+  for(const e of els){if(e.type==='way'&&e.geometry)ways[e.id]=e.geometry;else if(e.type==='relation'){if(e.id===13653655)sup=e;else rels[e.id]=e}}
+  const order=sup?sup.members.filter(m=>m.type==='relation').map(m=>m.ref):Object.keys(rels).map(Number);
+  const segs={},km={};
+  order.forEach((rid,i)=>{
+    const rel=rels[rid];if(!rel)return;const n=segNo(rel.tags?.name,i+1);
+    segs[n]=segs[n]||[];km[n]=km[n]||0;
+    for(const mb of rel.members||[]){
+      const g=mb.type==='way'?(mb.geometry||ways[mb.ref]):null;if(!g||!g.length)continue;
+      const line=[];let last=null;
+      g.forEach((q,j)=>{const p={lat:q.lat,lng:q.lon};if(last)km[n]+=hav(last,p);if(!line.length||j===g.length-1||hav({lat:line.at(-1)[0],lng:line.at(-1)[1]},p)>0.015)line.push([+q.lat.toFixed(5),+q.lon.toFixed(5)]);last=p});
+      segs[n].push(line);
+    }
+  });
+  return {segs,km,count:Object.values(segs).filter(s=>s.length).length};
+}
+async function loadRoute(force){
+  const msg=t=>{$('routeMsg').textContent=t;$('mapNote').textContent=t};
+  const total=R=>Math.round(Object.values(R.km).reduce((a,b)=>a+b,0));
+  if(!force){try{ROUTE=await iget('kv','route')}catch(e){}}
+  if(ROUTE){msg(`遍路道路線已載入（約 ${total(ROUTE)} km）`);return}
+  const fails=[];
+  for(const url of OV){
+    const host=new URL(url).host;
+    try{
+      msg(`正在從 ${host} 下載遍路道路線…`);
+      const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),200000);
+      const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(OVQ),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
+      if(!r.ok){clearTimeout(to);throw new Error('HTTP '+r.status)}
+      const reader=r.body.getReader();let got=0,chunks=[];
+      for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;msg(`正在從 ${host} 下載遍路道路線… ${(got/1048576).toFixed(1)} MB`)}
+      clearTimeout(to);
+      const txt=new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
+      let d;try{d=JSON.parse(txt)}catch(e){throw new Error('伺服器回應不是資料（可能忙碌中）')}
+      if(d.remark&&!(d.elements||[]).length)throw new Error(d.remark.slice(0,80));
+      const R=buildRoute(d);
+      if(R.count<80)throw new Error(`只取得 ${R.count} 段`);
+      ROUTE={segs:R.segs,km:R.km};
+      iput('kv','route',ROUTE).catch(()=>{});
+      msg(`遍路道路線已載入（約 ${total(ROUTE)} km，${R.count} 段）`);
+      return;
+    }catch(e){console.warn('route',url,e);fails.push(`${host}：${e.name==='AbortError'?'逾時':e.message||e}`)}
+  }
+  msg('路線下載失敗，暫時以直線連接札所。可到「設定」重試。');
+  $('routeMsg').textContent='路線下載失敗：'+fails.join('；');
+}
+const segKm=n=>ROUTE&&ROUTE.km[n]?ROUTE.km[n]:hav(tp(n),T[n%88]);
+
+/* ---------- stats ---------- */
+function stats(){
+  const done=S.cur+1;let km=0;for(let n=1;n<done;n++)km+=segKm(n);
+  const days=new Set([...Object.values(S.visits).map(v=>v.d),...S.sights.map(s=>s.d)]).size;
+  $('stats').innerHTML=`<div><b>${done} / 88</b>札所</div><div><b>${Math.round(km)} km</b>${ROUTE?'步行距離':'直線估算'}</div><div><b>${days} 天</b>遍路日數</div><div><b>${S.sights.length} 筆</b>途中見聞</div>`;
+}
+
+/* ---------- SVG fallback map ---------- */
+const svg=$('svgmap');
+function drawSvg(){
+  if(G.map)return;
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const k=Math.cos(33.5*Math.PI/180),x0=131.95,x1=134.85,y0=32.65,y1=34.45,pad=20;
+  const sc=Math.min((W-2*pad)/((x1-x0)*k),(H-2*pad)/(y1-y0));
+  const ox=(W-(x1-x0)*k*sc)/2,oy=(H-(y1-y0)*sc)/2;
+  const P=(lng,lat)=>[ox+(lng-x0)*k*sc,oy+(y1-lat)*sc];
+  const coast='M'+COAST.map(c=>P(c[0],c[1]).map(v=>v.toFixed(1)).join(',')).join('L')+'Z';
+  let lines='';
+  for(let n=1;n<=88;n++){
+    const done=n<=S.cur,st=done?'stroke="var(--red)" stroke-width="2.6"':'stroke="var(--ink)" stroke-opacity=".4" stroke-width="1.2"';
+    const parts=ROUTE&&ROUTE.segs[n]?ROUTE.segs[n]:[[[tp(n).lat,tp(n).lng],[T[n%88].lat,T[n%88].lng]]];
+    lines+=`<path fill="none" ${st} stroke-linejoin="round" d="${parts.map(l=>'M'+l.map(p=>P(p[1],p[0]).map(v=>v.toFixed(1)).join(',')).join('L')).join('')}"/>`;
+  }
+  const r=W<520?3.2:4.2;
+  const dots=T.map((t,i)=>{const[x,y]=P(t.lng,t.lat);const done=i<=S.cur,sel=t.n===S.sel;return`<g data-n="${t.n}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r*2.6}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${sel?r*1.7:r}" fill="${done?'var(--red)':'var(--land)'}" stroke="${done?'var(--red)':'var(--ink)'}" stroke-width="1.3"/></g>`}).join('');
+  const c=tp(S.sel),[cx,cy]=P(c.lng,c.lat),left=cx>W-150;
+  svg.innerHTML=`<path d="${coast}" fill="var(--land)" stroke="var(--coast)" stroke-width="2" stroke-linejoin="round"/>${lines}${dots}<text x="${cx+(left?-12:12)}" y="${cy-10}" text-anchor="${left?'end':'start'}" style="font:800 14px 'Shippori Mincho',serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px">${c.n}番 ${esc(c.name)}</text>`;
+}
+const roSvg=new ResizeObserver(()=>drawSvg());roSvg.observe(svg);
+svg.addEventListener('click',e=>{const g=e.target.closest('g[data-n]');if(g)select(+g.dataset.n)});
+
+/* ---------- Google Maps ---------- */
+const G={map:null,pano:null,svs:null,marks:[],lines:[],smarks:[]};
+let KEY='';try{KEY=localStorage.getItem('henro-key')||''}catch(e){}
+function loadGoogle(){
+  if(!KEY||window.google?.maps)return;
+  window.gm_authFailure=()=>{$('keyMsg').textContent='金鑰無法使用：請確認已啟用 Maps JavaScript API、已綁定帳單帳戶，且金鑰的 API 限制有勾選 Maps JavaScript API。'};
+  window.__henroInit=initGoogle;
+  const s=document.createElement('script');
+  s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(KEY)}&v=weekly&language=ja&region=JP&callback=__henroInit`;
+  s.async=true;s.onerror=()=>{$('keyMsg').textContent='Google 地圖載入失敗，請檢查網路連線。'};
+  document.head.appendChild(s);
+}
+function initGoogle(){
+  const gm=google.maps;
+  $('gmap').hidden=false;svg.style.display='none';$('sv').hidden=false;$('svOff').hidden=true;
+  G.map=new gm.Map($('gmap'),{center:{lat:33.75,lng:133.55},zoom:8,mapTypeControl:false,fullscreenControl:true,streetViewControl:true,clickableIcons:false});
+  G.pano=new gm.StreetViewPanorama($('sv'),{addressControl:true,fullscreenControl:true,motionTracking:false,motionTrackingControl:false,visible:true});
+  G.map.setStreetView(G.pano);
+  G.svs=new gm.StreetViewService();
+  let tmr=0;
+  const keep=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{const p=G.pano.getPosition();if(p){S.pos={lat:p.lat(),lng:p.lng()};S.pov=G.pano.getPov();save()}},600)};
+  G.pano.addListener('position_changed',()=>{keep();goBar()});G.pano.addListener('pov_changed',keep);
+  if(S.pos){G.pano.setPosition(S.pos);if(S.pov)G.pano.setPov(S.pov);G.map.setCenter(S.pos);G.map.setZoom(14)}
+  else goTo(tp(S.sel),false);
+  $('keyMsg').textContent='地圖已載入。';
+  render();
+}
+function drawGoogle(){
+  if(!G.map)return;const gm=google.maps;
+  if(G.routeRef!==ROUTE||!G.lines.length){
+    G.lines.forEach(l=>l.p.setMap(null));G.lines=[];G.routeRef=ROUTE;
+    for(let n=1;n<=88;n++){
+      const parts=ROUTE&&ROUTE.segs[n]?ROUTE.segs[n]:[[[tp(n).lat,tp(n).lng],[T[n%88].lat,T[n%88].lng]]];
+      parts.forEach(l=>G.lines.push({n,done:null,p:new gm.Polyline({map:G.map,path:l.map(p=>({lat:p[0],lng:p[1]})),clickable:false})}));
+    }
+  }
+  G.lines.forEach(l=>{const done=l.n<=S.cur;if(l.done!==done){l.done=done;l.p.setOptions({strokeColor:done?'#c8321e':'#1f3b63',strokeOpacity:done?.95:.55,strokeWeight:done?4:3})}});
+  if(!G.marks.length)T.forEach(t=>{const m=new gm.Marker({map:G.map,position:{lat:t.lat,lng:t.lng},title:`${t.n}番 ${t.name}`});m.addListener('click',()=>select(t.n));G.marks.push(m)});
+  T.forEach((t,i)=>{const done=i<=S.cur,sel=t.n===S.sel,m=G.marks[i];
+    m.setZIndex(sel?999:100+t.n);
+    m.setLabel(sel?{text:String(t.n),color:'#fff',fontSize:'11px',fontWeight:'700'}:null);
+    m.setIcon({path:gm.SymbolPath.CIRCLE,scale:sel?11:6,fillColor:done||sel?'#c8321e':'#ffffff',fillOpacity:1,strokeColor:done||sel?'#c8321e':'#1b1a17',strokeWeight:sel?2:1.5})});
+  G.smarks.forEach(m=>m.setMap(null));G.smarks=[];
+  S.sights.filter(o=>o.lat).forEach(o=>{const m=new gm.Marker({map:G.map,position:{lat:o.lat,lng:o.lng},title:o.ti||'途中見聞',zIndex:50,icon:{path:'M0,-7 7,0 0,7 -7,0Z',fillColor:'#f2b66d',fillOpacity:1,strokeColor:'#1b1a17',strokeWeight:1.2,scale:1}});m.addListener('click',()=>jumpSight(o.id));G.smarks.push(m)});
+}
+function goTo(t,keepZoom){
+  if(!G.pano)return;const gm=google.maps;
+  G.map.panTo({lat:t.lat,lng:t.lng});if(!keepZoom)G.map.setZoom(15);
+  G.svs.getPanorama({location:{lat:t.lat,lng:t.lng},radius:300,preference:gm.StreetViewPreference.NEAREST},(d,st)=>{
+    if(st===gm.StreetViewStatus.OK){G.pano.setPano(d.location.pano);G.pano.setPov({heading:G.pano.getPov()?.heading||0,pitch:0})}
+    else $('mapNote').textContent=`${t.n}番附近 300 公尺內沒有街景`});
+}
+function jumpSight(id){
+  const o=S.sights.find(s=>s.id===id);if(!o)return;
+  if(G.pano&&o.lat){G.pano.setPosition({lat:o.lat,lng:o.lng});if(o.pov)G.pano.setPov(o.pov);G.map.panTo({lat:o.lat,lng:o.lng});location.hash='walk';scrollTo({top:0,behavior:'smooth'})}
+}
+
+/* ---------- temple card ---------- */
+function select(n){S.sel=n;save();render();if(G.map)G.map.panTo({lat:tp(n).lat,lng:tp(n).lng})}
+function card(){
+  const t=tp(S.sel),p=PREF(t.n),v=S.visits[t.n],next=S.cur+2===t.n,w=wiki(t),nx=T[t.n%88];
+  $('card').innerHTML=`<div class="top"><div class="seal ${v?'':'off'}">${v?t.n+'番<br>納経':'未參拜'}</div><div><div class="meta">第 ${t.n} 番札所 · ${p[0]} · ${ruby(p[1],p[2])}${spk(p[2])}${KORO.includes(t.n)?'<span class="tag">遍路ころがし</span>':''}</div><h2>${ruby(t.name,t.kana)}${spk(t.kana)}</h2><div class="meta">${v?'參拜日 '+esc(v.d):next?'下一站，還沒抵達':'尚未走到'}</div></div></div>
+  <div class="row"><button id="prev" aria-label="上一所">‹ ${t.n>1?t.n-1+'番':''}</button><button id="next" aria-label="下一所">${t.n<88?t.n+1+'番':''} ›</button>${G.pano?'<button id="svGo">在街景前往這裡</button>':''}${next?'<button class="go" id="arrive">抵達，蓋納經印</button>':''}${v?'<button id="showPc">看明信片</button>':''}</div>
+  <div class="row"><a class="btn" href="${w.ja}" target="_blank" rel="noopener">維基百科（日）</a><a class="btn" href="${w.zh}" target="_blank" rel="noopener">維基百科（中文翻譯）</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}">在 Google 地圖開啟</a></div>
+  ${v?`<label for="note">札所筆記</label><textarea id="note" placeholder="寫下這所寺院的特色與心得">${esc(v.t)}</textarea>`:''}`;
+  $('prev').disabled=t.n===1;$('next').disabled=t.n===88;
+  $('prev').onclick=()=>select(t.n-1);$('next').onclick=()=>select(t.n+1);
+  if(G.pano)$('svGo').onclick=()=>goTo(t,false);
+  if(next)$('arrive').onclick=()=>arrive();
+  if(v)$('showPc').onclick=()=>postcard(t.n);
+  if(v)$('note').oninput=e=>{v.t=e.target.value;save()};
+  const ph=PH[(t.n-1)%PH.length];
+  $('phr').innerHTML=`<div class="small">今日一句 · ${ph.c==='henro'?'遍路用語':'日常用語'}</div><div class="jp">${ruby(ph.jp,ph.k)}${spk(ph.k)}</div><div class="small">${esc(ph.zh)}</div>`;
+  $('segt').textContent=`${t.n}番 → ${nx.n}番 · ${segKm(t.n).toFixed(1)} km${ROUTE&&ROUTE.km[t.n]?'':'（直線）'}`;
+  const list=S.sights.filter(o=>o.after===t.n);
+  $('sights').innerHTML=list.length?list.map(sightHTML).join(''):'<p class="small">這段路還沒有見聞。</p>';
+  bindSights($('sights'));
+}
+const sightHTML=o=>`<div class="sight" data-sid="${esc(o.id)}"><img data-img="${esc(o.id)}" alt="${esc(o.ti)}"><div><b>${esc(o.ti||'（無標題）')}</b><p>${esc(o.d)}${o.tx?' · '+esc(o.tx):''}</p><div class="acts">${o.lat?`<button data-go="${esc(o.id)}">回到這個街景</button>`:''}<button data-del="${esc(o.id)}">刪除</button></div></div></div>`;
+let lastDel=null;
+function bindSights(root){
+  fillImgs(root);
+  root.querySelectorAll('.sight[data-sid]').forEach(c=>c.addEventListener('click',e=>{if(e.target.closest('button,a'))return;const ids=[...root.querySelectorAll('.sight[data-sid]')].map(x=>x.dataset.sid);lbOpen(ids,ids.indexOf(c.dataset.sid),c.querySelector('img'))}));
+  root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>jumpSight(+b.dataset.go));
+  root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.armed){const id=+b.dataset.del;S.sights=S.sights.filter(s=>s.id!==id);if(!Object.values(S.visits).some(v=>v.pcImg===String(id)))idel('img',String(id)).catch(()=>{});save();render();return}
+    b.dataset.armed=1;b.textContent='再按一次確認刪除';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='刪除'}},3000)});
+}
+
+/* ---------- arrival & postcard ---------- */
+let pcUpload=()=>{};
+function arrive(){
+  const n=S.cur+2;if(n>88)return;
+  S.cur++;S.visits[n]={d:ymd(new Date()),t:''};S.sel=n;save();render();postcard(n,true);
+}
+function postcard(n,fresh){
+  const t=tp(n),v=S.visits[n];if(!v)return;
+  const p=PREF(n),h=HON[n-1],hi=HONI[h]||['',''],w=VOC[(n-1)%VOC.length],wk=wiki(t);
+  const dates=[...new Set([...Object.values(S.visits).map(x=>x.d),...S.sights.map(s=>s.d)])].filter(d=>d<=v.d).length;
+  let km=0;for(let i=1;i<n;i++)km+=segKm(i);
+  const pk=v.pcImg||null;
+  const cand=S.sights.slice().sort((a,b)=>(Math.abs(a.after-(n-0.5))-Math.abs(b.after-(n-0.5)))||b.id-a.id);
+  $('pcIn').innerHTML=`<div class="pc-pic">${pk?`<img data-img="${esc(pk)}" alt="明信片照片">`:`<div class="big">${esc(t.name)}</div>`}<div class="seal">${n}番<br>納経</div></div>
+  <div class="pc-body">
+    <div class="small">${fresh?'抵達！':''}第 ${n} 番札所 · ${p[0]} · ${esc(p[1])}${KORO.includes(n)?' · 遍路ころがし':''}</div>
+    <h3>${ruby(t.name,t.kana)}${spk(t.kana)}</h3>
+    <div class="pc-row"><span>本尊</span><span><span class="jp">${ruby(h,hi[0])}</span>${spk(hi[0])} <span class="small">${esc(hi[1])}</span></span></div>
+    <div class="pc-row"><span>今日單字</span><span><span class="jp">${ruby(w.jp,w.k)}</span>${spk(w.k)} <span class="small">${esc(w.zh)}</span></span></div>
+    <div class="pc-row"><span>旅程</span><span>${esc(v.d)} · 遍路第 ${dates} 天 · 累計 ${Math.round(km)} km</span></div>
+    <div class="row" style="margin-top:6px"><a class="btn" href="${wk.ja}" target="_blank" rel="noopener">維基百科（日）</a><a class="btn" href="${wk.zh}" target="_blank" rel="noopener">中文翻譯</a><button id="pcEdit">${pk?'更換照片':'加上照片'}</button><button class="go" id="pcClose" style="margin-inline-start:auto">${fresh&&n<88?'繼續往 '+(n+1)+'番':'關閉'}</button></div>
+  </div>
+  <div class="pick" id="pcPick" hidden>
+    <div class="drop" id="pcDrop" tabindex="0">按 Ctrl+V（Mac 為 ⌘+V）貼上一張新照片<br>或點這裡選擇圖片檔</div>
+    <input type="file" id="pcFile" accept="image/*" hidden>
+    ${cand.length?`<div class="small">或從途中見聞選一張（離這所寺院近的排在前面）：</div><div class="thumbs">${cand.map(s=>`<button type="button" data-pick="${esc(s.id)}" class="${String(s.id)===pk?'on':''}" title="${esc(s.ti||'途中見聞')}"><img data-img="${esc(s.id)}" alt="${esc(s.ti)}"></button>`).join('')}</div>`:''}
+    ${pk?'<button id="pcRm" style="justify-self:start">不使用照片</button>':''}
+  </div>`;
+  $('pcIn').querySelector('.pc-body').appendChild($('pcPick'));
+  fillImgs($('pcIn'));
+  const setPc=k=>{const old=v.pcImg;v.pcImg=k;if(old&&old.startsWith('pc-')&&old!==k){idel('img',old).catch(()=>{});delete IMG[old]}save();postcard(n);journal()};
+  $('pcEdit').onclick=()=>{const p=$('pcPick');p.hidden=!p.hidden;if(!p.hidden)$('pcDrop').focus()};
+  $('pcDrop').onclick=()=>$('pcFile').click();
+  $('pcFile').onchange=e=>pcUpload(e.target.files[0]);
+  $('pcDrop').addEventListener('dragover',e=>e.preventDefault());
+  $('pcDrop').addEventListener('drop',e=>{e.preventDefault();pcUpload(e.dataTransfer.files[0])});
+  pcUpload=f=>readImg(f).then(async u=>{const k='pc-'+n+'-'+Date.now();try{await iput('img',k,u);IMG[k]=u;setPc(k);$('pcPick').hidden=true}catch(e){$('pcDrop').textContent='儲存失敗：瀏覽器空間不足？'}}).catch(()=>{});
+  $('pcIn').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>setPc(b.dataset.pick));
+  if(pk)$('pcRm').onclick=()=>setPc(null);
+  $('pcClose').onclick=()=>$('pc').close();
+  if(!$('pc').open)$('pc').showModal();
+  if(fresh)say(t.kana);
+}
+$('pc').addEventListener('click',e=>{if(e.target.id==='pc')$('pc').close()});
+
+/* ---------- distance to next temple ---------- */
+function goBar(){
+  const bar=$('goBar');
+  if(!G.pano||S.cur>=87){bar.hidden=true;return}
+  const p=G.pano.getPosition();if(!p){bar.hidden=true;return}
+  const here={lat:p.lat(),lng:p.lng()},n=S.cur+2,t=tp(n),left=hav(here,t);
+  const prev=S.cur>=0?tp(S.cur+1):null,whole=prev?hav(prev,t):0;
+  const pct=prev&&whole>0?Math.max(0,Math.min(100,(1-left/whole)*100)):0;
+  const near=left<0.2;
+  bar.hidden=false;bar.classList.toggle('near',near);
+  bar.innerHTML=near?`<b>已到 ${n}番 ${esc(t.name)} 附近</b><button id="barArrive">抵達，蓋納經印</button>`:
+    `<span>往 <b>${n}番 ${esc(t.name)}</b> · 還有 ${left<1?Math.round(left*1000)+' m':left.toFixed(1)+' km'}（直線）</span>${prev?`<div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><span class="small" style="color:inherit;opacity:.75">本段已走約 ${pct.toFixed(0)}%</span>`:''}`;
+  if(near)$('barArrive').onclick=()=>arrive();
+}
+
+/* ---------- lightbox ---------- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const LB={ids:[],i:0,from:null,busy:false};
+const lbEase='cubic-bezier(.2,.8,.2,1)';
+async function lbFill(dir){
+  const o=S.sights.find(s=>String(s.id)===LB.ids[LB.i]);if(!o)return null;
+  let u=IMG[o.id];if(!u){try{u=await iget('img',String(o.id));if(u)IMG[o.id]=u}catch(e){}}
+  $('lbStage').innerHTML=u?`<img id="lbImg" alt="${esc(o.ti)}">`:`<div class="noimg">${esc(o.ti||'途中見聞')}</div>`;
+  const im=$('lbImg');if(im){im.src=u;try{await im.decode()}catch(e){}}
+  const a=o.after?`${o.after}番 ${tp(o.after).name} 之後`:'出發前';
+  $('lbCap').innerHTML=`<b>${esc(o.ti||'（無標題）')}</b><span>${esc(o.d)} · ${esc(a)}${o.tx?'<br>'+esc(o.tx):''}</span><span class="cnt">${LB.i+1} / ${LB.ids.length}</span>`;
+  $('lbP').disabled=LB.i===0;$('lbN').disabled=LB.i===LB.ids.length-1;
+  if(dir&&!RM.matches){const els=[$('lbStage').firstElementChild,$('lbCap')];els.forEach(el=>el.animate([{opacity:0,transform:`translateX(${dir*40}px)`},{opacity:1,transform:'none'}],{duration:260,easing:lbEase}))}
+  return im;
+}
+const flip=(im,from,rev)=>{
+  const a=from.getBoundingClientRect(),b=im.getBoundingClientRect();
+  if(!a.width||!b.width)return null;
+  const tf=`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`;
+  const k=[{transform:tf,borderRadius:'6px'},{transform:'none',borderRadius:'8px'}];
+  return im.animate(rev?k.reverse():k,{duration:rev?300:420,easing:lbEase,fill:'both'});
+};
+async function lbOpen(ids,i,from){
+  if(LB.busy||i<0)return;LB.busy=true;LB.ids=ids;LB.i=i;LB.from=from;
+  const lb=$('lb');lb.hidden=false;document.body.style.overflow='hidden';
+  const im=await lbFill(0);
+  if(!RM.matches){
+    lb.animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});
+    $('lbCap').animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:380,delay:120,easing:lbEase,fill:'backwards'});
+    if(im&&from)flip(im,from,false);
+    else if(im)im.animate([{opacity:0,transform:'scale(.92)'},{opacity:1,transform:'none'}],{duration:320,easing:lbEase});
+  }
+  $('lbX').focus();LB.busy=false;
+}
+async function lbClose(){
+  const lb=$('lb');if(lb.hidden||LB.busy)return;LB.busy=true;
+  if(!RM.matches){
+    const im=$('lbImg');const cur=document.querySelector(`.view.on .sight[data-sid="${CSS.escape(LB.ids[LB.i])}"] img`);
+    const anims=[lb.animate([{opacity:1},{opacity:0}],{duration:280,easing:'ease-in',fill:'forwards'})];
+    if(im&&cur&&cur.getBoundingClientRect().height){const f=flip(im,cur,true);if(f)anims.push(f)}
+    await Promise.all(anims.map(a=>a.finished.catch(()=>{})));
+    anims.forEach(a=>a.cancel());
+  }
+  lb.hidden=true;document.body.style.overflow='';$('lbStage').innerHTML='';LB.busy=false;
+}
+const lbGo=async d=>{const j=LB.i+d;if(LB.busy||j<0||j>=LB.ids.length)return;LB.busy=true;LB.i=j;await lbFill(d);LB.busy=false};
+$('lbX').onclick=lbClose;$('lbP').onclick=()=>lbGo(-1);$('lbN').onclick=()=>lbGo(1);
+$('lb').addEventListener('click',e=>{if(e.target.id==='lb'||e.target.id==='lbStage')lbClose()});
+document.addEventListener('keydown',e=>{if($('lb').hidden)return;if(e.key==='Escape')lbClose();else if(e.key==='ArrowLeft')lbGo(-1);else if(e.key==='ArrowRight')lbGo(1)});
+
+/* ---------- journal ---------- */
+function journal(){
+  $('book').innerHTML=T.map(t=>S.visits[t.n]?`<button class="slot got" data-pc="${t.n}" title="${t.n}番 ${esc(t.name)}">${t.n}番<br>${esc(t.name)}</button>`:`<div class="slot">${t.n}</div>`).join('');
+  $('bookN').textContent=`已收集 ${Object.keys(S.visits).length} / 88`;
+  $('book').querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>postcard(+b.dataset.pc));
+  const out=[];
+  const pre=S.sights.filter(o=>o.after===0);
+  if(pre.length)out.push(`<div class="day"><time></time><div><h4>出發前</h4>${pre.map(sightHTML).join('')}</div></div>`);
+  for(let n=1;n<=S.cur+1;n++){const t=tp(n),v=S.visits[n]||{};const ss=S.sights.filter(o=>o.after===n);
+    out.push(`<div class="day"><time>${esc(v.d||'')}</time><div><h4>${n}番 ${ruby(t.name,t.kana)}</h4>${v.t?`<p style="margin:0">${esc(v.t)}</p>`:''}${ss.map(sightHTML).join('')}</div></div>`)}
+  $('days').innerHTML=out.length?out.reverse().join(''):'<p>還沒開始。到「遍路」頁，在 1 番霊山寺按「抵達，蓋納經印」就出發了。</p>';
+  bindSights($('days'));
+}
+
+/* ---------- nihongo ---------- */
+let qz=null;
+function quiz(){
+  if(!qz){const pool=PH.filter(p=>!S.learned[p.id]);const src=pool.length?pool:PH;const a=src[Math.floor(Math.random()*src.length)];const o=[a,...PH.filter(p=>p!==a).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);qz={a,o,ans:null}}
+  const {a,o,ans}=qz;
+  $('quiz').innerHTML=`<div class="small">小測驗 · 這句是什麼意思？（優先出還沒學會的）</div><div class="q">${ruby(a.jp,a.k)}${spk(a.k)}</div><div class="opts">${o.map((p,i)=>`<button data-i="${i}" class="${ans==null?'':p===a?'right':i===ans?'wrong':''}">${esc(p.zh)}</button>`).join('')}</div><div class="row">${ans!=null?`<span class="small">${o[ans]===a?'答對了！':'再記一次：'+esc(a.zh)}</span><button id="qn">下一題</button>`:''}</div>`;
+  $('quiz').querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(qz.ans!=null)return;qz.ans=+b.dataset.i;if(qz.o[qz.ans]===qz.a){S.learned[qz.a.id]=1;save();plist()}quiz()});
+  if(ans!=null)$('qn').onclick=()=>{qz=null;quiz()};
+}
+function plist(){
+  for(const c of ['henro','daily'])$('pl-'+c).innerHTML=PH.filter(p=>p.c===c).map(p=>`<div class="pi ${S.learned[p.id]?'ok':''}"><div><div class="jp">${ruby(p.jp,p.k)}${spk(p.k)}</div><div class="zh">${esc(p.zh)}</div></div><button data-id="${p.id}">${S.learned[p.id]?'已學會 ✓':'標記學會'}</button></div>`).join('');
+  document.querySelectorAll('.pi button[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(S.learned[id])delete S.learned[id];else S.learned[id]=1;save();plist()});
+}
+
+/* ---------- render & routing ---------- */
+function render(){goBar();stats();card();drawSvg();drawGoogle();journal();plist();quiz();document.body.classList.toggle('nofuri',!S.furi);$('furi').checked=S.furi}
+function route(){if($('pc').open)$('pc').close();const v=location.hash.slice(1)||'walk';const ok=['walk','journal','nihongo','setup'].includes(v)?v:'walk';document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));if(ok==='walk')requestAnimationFrame(drawSvg)}
+addEventListener('hashchange',route);
+$('furi').onchange=e=>{S.furi=e.target.checked;save();document.body.classList.toggle('nofuri',!S.furi)};
+
+/* ---------- sight dialog ---------- */
+let img=null;
+const dlg=$('dlg'),drop=$('drop');
+function readImg(f){return new Promise((res,rej)=>{if(!f||!f.type.startsWith('image/'))return rej();const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1600,sc=Math.min(1,m/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))};im.onerror=rej;im.src=r.result};r.readAsDataURL(f)})}
+const setImg=f=>readImg(f).then(u=>{img=u;drop.innerHTML=`<img src="${img}" alt="截圖預覽">`}).catch(()=>{});
+$('addS').onclick=()=>{img=null;$('st').value='';$('sx').value='';drop.innerHTML='在這裡按 Ctrl+V（Mac 為 ⌘+V）貼上截圖<br>或點這裡選擇圖片檔';const a=Math.max(0,S.cur+1);$('dlgT').textContent=a?`新增途中見聞 · ${a}番 ${tp(a).name} 之後`:'新增途中見聞 · 出發前';dlg.showModal();drop.focus()};
+drop.onclick=()=>$('file').click();
+$('file').onchange=e=>setImg(e.target.files[0]);
+document.addEventListener('paste',e=>{const toPc=$('pc').open&&$('pcPick')&&!$('pcPick').hidden;if(!dlg.open&&!toPc)return;for(const it of e.clipboardData?.items||[])if(it.type.startsWith('image/')){const f=it.getAsFile();if(dlg.open)setImg(f);else pcUpload(f);e.preventDefault();break}});
+drop.addEventListener('dragover',e=>e.preventDefault());
+drop.addEventListener('drop',e=>{e.preventDefault();setImg(e.dataTransfer.files[0])});
+dlg.addEventListener('close',async()=>{
+  if(dlg.returnValue!=='ok')return;
+  const id=Date.now(),p=G.pano?.getPosition();
+  const o={id,after:Math.max(0,S.cur+1),d:ymd(new Date()),ti:$('st').value.trim(),tx:$('sx').value.trim()};
+  if(p){o.lat=p.lat();o.lng=p.lng();o.pov=G.pano.getPov()}
+  if(img){try{await iput('img',String(id),img);IMG[id]=img}catch(e){alertBk('截圖儲存失敗：瀏覽器空間不足？')}}
+  S.sights.push(o);save();if(S.sel!==o.after&&o.after)S.sel=o.after;render();
+});
+
+/* ---------- setup ---------- */
+$('key').value=KEY;
+$('saveKey').onclick=()=>{const k=$('key').value.trim();if(!k){$('keyMsg').textContent='請先貼上金鑰。';return}try{localStorage.setItem('henro-key',k)}catch(e){}if(window.google?.maps&&k!==KEY){$('keyMsg').textContent='已儲存，重新整理頁面後生效。';KEY=k;return}KEY=k;$('keyMsg').textContent='載入中…';loadGoogle();location.hash='walk'};
+$('showKey').onclick=()=>{const i=$('key');i.type=i.type==='password'?'text':'password';$('showKey').textContent=i.type==='password'?'顯示':'隱藏'};
+$('clearKey').onclick=()=>{try{localStorage.removeItem('henro-key')}catch(e){}$('key').value='';$('keyMsg').textContent='已移除，重新整理頁面後生效。'};
+$('reRoute').onclick=async()=>{ROUTE=null;await loadRoute(true);render()};
+const alertBk=t=>{$('bkMsg').textContent=t};
+$('exp').onclick=async()=>{
+  alertBk('準備中…');const imgs={};
+  const keys=new Set([...S.sights.map(s=>String(s.id)),...Object.values(S.visits).map(v=>v.pcImg).filter(Boolean)]);
+  for(const k of keys){try{const u=await iget('img',k);if(u)imgs[k]=u}catch(e){}}
+  const blob=new Blob([JSON.stringify({app:'henro',v:1,state:S,imgs})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`henro-backup-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
+  alertBk(`已下載備份（${(blob.size/1048576).toFixed(1)} MB）。`);
+};
+$('impB').onclick=()=>$('impF').click();
+$('impF').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='henro'||!d.state?.visits)throw 0;
+    for(const [k,u] of Object.entries(d.imgs||{}))if(typeof u==='string'&&u.startsWith('data:image/'))await iput('img',String(k),u);
+    S=d.state;save();qz=null;render();alertBk('匯入完成。')}
+  catch(err){alertBk('這不是有效的遍路備份檔。')}
+  e.target.value='';
+};
+
+/* ---------- resizable panes ---------- */
+{
+  const LK='henro-layout';let L={};try{L=JSON.parse(localStorage.getItem(LK))||{}}catch(e){}
+  const root=document.documentElement.style;
+  const apply=()=>{for(const k of ['mapw','stageh','cardw'])if(L[k])root.setProperty('--'+k,L[k]);else root.removeProperty('--'+k)};
+  const keep=()=>{try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){}};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const drag=(el,move,key)=>{
+    el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');document.body.classList.add('dragging')});
+    el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;L[key]=move(e);apply()});
+    const end=e=>{if(!el.classList.contains('drag'))return;el.classList.remove('drag');document.body.classList.remove('dragging');keep();drawSvg()};
+    el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+    el.addEventListener('dblclick',()=>{delete L[key];apply();keep();drawSvg()});
+  };
+  const stage=document.querySelector('.stage'),below=document.querySelector('.below');
+  drag($('gv'),e=>{const r=stage.getBoundingClientRect();return clamp((e.clientX-r.left)/r.width*100,15,85).toFixed(1)+'%'},'mapw');
+  drag($('gh'),e=>{const r=stage.getBoundingClientRect();return Math.round(clamp(e.clientY-r.top,200,innerHeight*1.5))+'px'},'stageh');
+  drag($('gb'),e=>{const r=below.getBoundingClientRect(),cs=getComputedStyle(below),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight),w=r.width-pl-pr;return clamp((e.clientX-r.left-pl)/w*100,20,80).toFixed(1)+'%'},'cardw');
+  apply();
+}
+
+render();route();
+loadRoute(false).then(()=>render());
+if(KEY)loadGoogle();
+}
+</script>
+</body>
+</html>
