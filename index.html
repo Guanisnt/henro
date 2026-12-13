@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>線上四國遍路</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="四國遍路">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -167,6 +169,7 @@ footer a{color:inherit}
     <div class="t"><b id="spName">Spotify</b><span id="spSub">按 ▶ 開始播放遍路歌單</span></div>
     <button id="spPlay" aria-label="播放">▶</button>
     <button id="spNext" aria-label="下一首">⏭</button>
+    <a class="btn" id="spApp" href="spotify:" hidden style="min-height:36px;padding:2px 10px;font-size:13px;flex:none">開 App</a>
     <input type="range" id="spVol" min="0" max="100" aria-label="音量">
   </div>
   <div class="stats" id="stats"></div>
@@ -193,7 +196,7 @@ footer a{color:inherit}
     <div class="gut gb" id="gb" title="拖曳調整寬度，雙擊還原" role="separator" aria-orientation="vertical"></div>
     <div class="col">
       <div class="row between"><h3 id="segt"></h3><button class="go" id="addS">＋ 途中見聞</button></div>
-      <p class="small" style="margin:0">在街景看到喜歡的風景：先用系統截圖（Windows：Win+Shift+S；Mac：⌘+Ctrl+Shift+4），再按「＋ 途中見聞」貼上。會一併記下你在街景的位置與視角。</p>
+      <p class="small" style="margin:0">在街景看到喜歡的風景：先用系統截圖（Windows：Win+Shift+S；Mac：⌘+Ctrl+Shift+4；iPhone：側邊按鈕＋音量上），再按「＋ 途中見聞」貼上或選照片。會一併記下你在街景的位置與視角。</p>
       <div class="sights" id="sights"></div>
     </div>
   </div>
@@ -226,12 +229,12 @@ footer a{color:inherit}
   </div>
   <div class="box">
     <h3>Spotify 音樂</h3>
-    <p class="small" style="margin:0">平常隨機播放你的遍路歌單；每到一個札所按「抵達」，念完札所名稱後改播到達歌曲，播完自動回到歌單。按日文發音時音樂會暫停，等你自己再按 ▶。需要 Spotify Premium，且只能在電腦版瀏覽器播放。Client ID 和登入資料只存在這個瀏覽器裡。</p>
+    <p class="small" style="margin:0">平常隨機播放你的遍路歌單；每到一個札所按「抵達」，念完札所名稱後改播到達歌曲，播完自動回到歌單。按日文發音時音樂會暫停，等你自己再按 ▶。需要 Spotify Premium。電腦上直接在網頁裡播放；在 iPhone／手機上，網頁會改成遙控手機裡的 Spotify App（要先裝好、登入同一個帳號）。Client ID 和登入資料只存在這個瀏覽器裡。</p>
     <div><label for="spCid">Client ID（Spotify Developer Dashboard 裡你建立的 app）</label><input type="text" id="spCid" autocomplete="off" placeholder="32 個英數字"></div>
     <p class="small" style="margin:0">Redirect URI（要一字不差貼到 Dashboard）：<code id="spUri"></code> <button id="spCopy" style="min-height:32px;padding:2px 10px">複製</button></p>
     <div><label for="spPl">遍路歌單連結</label><input type="text" id="spPl" autocomplete="off" placeholder="https://open.spotify.com/playlist/…"></div>
     <div><label for="spSong">到達札所時播放的歌曲連結</label><input type="text" id="spSong" autocomplete="off" placeholder="https://open.spotify.com/track/…"></div>
-    <div class="row"><div><label for="spFrom">從哪裡開始播</label><input type="text" id="spFrom" autocomplete="off" placeholder="0:00" style="width:120px"></div><div><label for="spTo">播到哪裡停</label><input type="text" id="spTo" autocomplete="off" placeholder="留空＝整首" style="width:120px"></div><p class="small" style="margin:0;align-self:end">可以寫秒數（例如 75）或 分:秒（例如 1:15）。結束前會淡出。</p></div>
+    <div class="row"><div><label for="spFrom">從哪裡開始播</label><input type="text" id="spFrom" autocomplete="off" placeholder="0:00" style="width:120px"></div><div><label for="spTo">播到哪裡停</label><input type="text" id="spTo" autocomplete="off" placeholder="留空＝整首" style="width:120px"></div><p class="small" style="margin:0;align-self:end">可以寫秒數（例如 75）或 分:秒（例如 1:15）。結束前會淡出（手機上不淡出，直接回到歌單）。</p></div>
     <div class="row"><button class="go" id="spSaveB">儲存並登入 Spotify</button><button id="spTest">試播到達歌曲</button><button id="spOut">登出 Spotify</button></div>
     <p class="small" id="spMsg" style="margin:0"></p>
   </div>
@@ -263,7 +266,7 @@ footer a{color:inherit}
 
 <dialog id="dlg"><form method="dialog">
   <h3 id="dlgT">新增途中見聞</h3>
-  <div class="drop" id="drop" tabindex="0">在這裡按 Ctrl+V（Mac 為 ⌘+V）貼上截圖<br>或點這裡選擇圖片檔</div>
+  <div class="drop" id="drop" tabindex="0">在這裡按 Ctrl+V（Mac 為 ⌘+V）貼上截圖<br>或點這裡選擇圖片檔（手機：點這裡從照片選）</div>
   <input type="file" id="file" accept="image/*" hidden>
   <div><label for="st">標題</label><input type="text" id="st" placeholder="例如：吉野川的夕陽"></div>
   <div><label for="sx">心得</label><textarea id="sx"></textarea></div>
@@ -649,7 +652,7 @@ function postcard(n,fresh){
     <div class="row" style="margin-top:6px"><a class="btn" href="${wk.ja}" target="_blank" rel="noopener">維基百科（日）</a><a class="btn" href="${wk.zh}" target="_blank" rel="noopener">中文翻譯</a><button id="pcEdit">${pk?'更換照片':'加上照片'}</button><button class="go" id="pcClose" style="margin-inline-start:auto">${fresh&&n<88?'繼續往 '+(n+1)+'番':'關閉'}</button></div>
   </div>
   <div class="pick" id="pcPick" hidden>
-    <div class="drop" id="pcDrop" tabindex="0">按 Ctrl+V（Mac 為 ⌘+V）貼上一張新照片<br>或點這裡選擇圖片檔</div>
+    <div class="drop" id="pcDrop" tabindex="0">按 Ctrl+V（Mac 為 ⌘+V）貼上一張新照片<br>或點這裡選擇圖片檔（手機：點這裡從照片選）</div>
     <input type="file" id="pcFile" accept="image/*" hidden>
     ${cand.length?`<div class="small">或從途中見聞選一張（離這所寺院近的排在前面）：</div><div class="thumbs">${cand.map(s=>`<button type="button" data-pick="${esc(s.id)}" class="${String(s.id)===pk?'on':''}" title="${esc(s.ti||'途中見聞')}"><img data-img="${esc(s.id)}" alt="${esc(s.ti)}"></button>`).join('')}</div>`:''}
     ${pk?'<button id="pcRm" style="justify-self:start">不使用照片</button>':''}
@@ -775,7 +778,7 @@ let img=null;
 const dlg=$('dlg'),drop=$('drop');
 function readImg(f){return new Promise((res,rej)=>{if(!f||!f.type.startsWith('image/'))return rej();const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1600,sc=Math.min(1,m/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))};im.onerror=rej;im.src=r.result};r.readAsDataURL(f)})}
 const setImg=f=>readImg(f).then(u=>{img=u;drop.innerHTML=`<img src="${img}" alt="截圖預覽">`}).catch(()=>{});
-$('addS').onclick=()=>{img=null;$('st').value='';$('sx').value='';drop.innerHTML='在這裡按 Ctrl+V（Mac 為 ⌘+V）貼上截圖<br>或點這裡選擇圖片檔';const a=Math.max(0,S.cur+1);$('dlgT').textContent=a?`新增途中見聞 · ${a}番 ${tp(a).name} 之後`:'新增途中見聞 · 出發前';dlg.showModal();drop.focus()};
+$('addS').onclick=()=>{img=null;$('st').value='';$('sx').value='';drop.innerHTML='在這裡按 Ctrl+V（Mac 為 ⌘+V）貼上截圖<br>或點這裡選擇圖片檔（手機：點這裡從照片選）';const a=Math.max(0,S.cur+1);$('dlgT').textContent=a?`新增途中見聞 · ${a}番 ${tp(a).name} 之後`:'新增途中見聞 · 出發前';dlg.showModal();drop.focus()};
 drop.onclick=()=>$('file').click();
 $('file').onchange=e=>setImg(e.target.files[0]);
 document.addEventListener('paste',e=>{const toPc=$('pc').open&&$('pcPick')&&!$('pcPick').hidden;if(!dlg.open&&!toPc)return;for(const it of e.clipboardData?.items||[])if(it.type.startsWith('image/')){const f=it.getAsFile();if(dlg.open)setImg(f);else pcUpload(f);e.preventDefault();break}});
@@ -801,7 +804,7 @@ $('exp').onclick=async()=>{
   alertBk('準備中…');const imgs={};
   const keys=new Set([...S.sights.map(s=>String(s.id)),...Object.values(S.visits).map(v=>v.pcImg).filter(Boolean)]);
   for(const k of keys){try{const u=await iget('img',k);if(u)imgs[k]=u}catch(e){}}
-  const blob=new Blob([JSON.stringify({app:'henro',v:1,state:S,imgs})],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({app:'henro',v:1,state:S,imgs,cfg:{key:KEY||'',sp:{cid:SPC.cid,pl:SPC.pl,song:SPC.song,from:SPC.from,to:SPC.to}}})],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`henro-backup-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
   alertBk(`已下載備份（${(blob.size/1048576).toFixed(1)} MB）。`);
 };
@@ -810,7 +813,11 @@ $('impF').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=='henro'||!d.state?.visits)throw 0;
     for(const [k,u] of Object.entries(d.imgs||{}))if(typeof u==='string'&&u.startsWith('data:image/'))await iput('img',String(k),u);
-    S=d.state;save();qz=null;render();alertBk('匯入完成。')}
+    S=d.state;save();qz=null;render();
+    let extra='';const c=d.cfg||{};
+    if(c.key&&!KEY){try{localStorage.setItem('henro-key',c.key)}catch(_){}$('key').value=c.key;KEY=c.key;loadGoogle();extra+='，Google 金鑰'}
+    if(c.sp?.cid&&!SPC.cid){Object.assign(SPC,c.sp);spSave();$('spCid').value=SPC.cid||'';$('spPl').value=SPC.pl||'';$('spSong').value=SPC.song||'';$('spFrom').value=spFmt(SPC.from);$('spTo').value=spFmt(SPC.to);extra+='，Spotify 設定（還要按「儲存並登入 Spotify」登入一次）'}
+    alertBk('匯入完成'+(extra?'，也帶入了'+extra.slice(1):'')+'。')}
   catch(err){alertBk('這不是有效的遍路備份檔。')}
   e.target.value='';
 };
@@ -839,7 +846,9 @@ $('impF').onchange=async e=>{
 /* ---------- Spotify ---------- */
 const SPLS='henro-sp';let SPC={};try{SPC=JSON.parse(localStorage.getItem(SPLS))||{}}catch(e){}
 const spSave=()=>{try{localStorage.setItem(SPLS,JSON.stringify(SPC))}catch(e){}};
-const SP={player:null,dev:null,state:null,mode:'idle',resume:null,arrUri:'',seen:false,poll:0,busy:false};
+const SP={player:null,dev:null,state:null,mode:'idle',resume:null,arrUri:'',seen:false,poll:0,busy:false,
+  /* 手機瀏覽器不支援 Web Playback SDK：改成用 Web API 遙控手機上的 Spotify App */
+  remote:/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)};
 const SP_REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
 const SP_SCOPES='streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state';
 const spMsg=t=>{$('spMsg').textContent=t;if(t&&SP.player&&!location.hash.includes('setup'))$('spSub').textContent=t};
@@ -879,14 +888,44 @@ async function spCallback(){
   catch(e){spMsg('登入失敗：'+e.message)}
   sessionStorage.removeItem('henro-sp-ver');sessionStorage.removeItem('henro-sp-state');
 }
+function spRemote(){
+  const q=()=>SP.dev?'device_id='+SP.dev:'';
+  const P={
+    async refresh(){
+      const j=await spApi('/me/player').catch(()=>undefined);if(j===undefined)return SP.state;
+      if(j?.device?.id)SP.dev=j.device.id;
+      SP.state={paused:!j?.is_playing,position:j?.progress_ms||0,track_window:{current_track:j?.item||null},context:j?.context||null};
+      return SP.state;
+    },
+    getCurrentState(){return P.refresh()},
+    async ensure(){
+      if(SP.dev)return true;
+      const j=await spApi('/me/player/devices').catch(()=>null);const ds=j?.devices||[];
+      const d=ds.find(x=>x.is_active)||ds.find(x=>/smartphone|tablet/i.test(x.type))||ds[0];
+      SP.dev=d?.id||null;const pid=spId(SPC.pl,'playlist');$('spApp').href=pid?'https://open.spotify.com/playlist/'+pid:'spotify:';$('spApp').hidden=!!SP.dev;spUI();
+      if(!SP.dev)spMsg('找不到手機上的 Spotify：請先按「開 App」打開 Spotify（隨便播一首再暫停），再回來按 ▶。');
+      return !!SP.dev;
+    },
+    pause(){return spApi('/me/player/pause?'+q(),'PUT').then(P.kick)},
+    togglePlay(){if(!SP.state?.track_window?.current_track)return spPlayList();return(SP.state.paused?spApi('/me/player/play?'+q(),'PUT'):spApi('/me/player/pause?'+q(),'PUT')).then(P.kick)},
+    nextTrack(){return spApi('/me/player/next?'+q(),'POST').then(P.kick)},
+    setVolume(){return Promise.resolve()},
+    activateElement(){},connect(){},disconnect(){clearTimeout(SP.rtick)},
+    kick(){setTimeout(()=>P.refresh().then(()=>{spWatch();spUI()}),600)},
+  };
+  const tick=()=>{clearTimeout(SP.rtick);if(SP.player!==P)return;
+    (document.hidden?Promise.resolve():P.refresh().then(()=>{spWatch();spUI()})).finally(()=>{SP.rtick=setTimeout(tick,SP.mode==='arrive'?1000:3000)})};
+  SP.player=P;P.ensure().then(tick);
+}
 function spInit(){
   if(!SPC.cid||!SPC.tok||SP.player||window.onSpotifyWebPlaybackSDKReady)return;
+  if(SP.remote){spRemote();return}
   window.onSpotifyWebPlaybackSDKReady=()=>{
     const p=new Spotify.Player({name:'線上四國遍路',volume:SPC.vol??0.5,getOAuthToken:cb=>spAccess().then(cb).catch(()=>spMsg('Spotify 登入已過期，請到「設定」重新登入。'))});
     p.addListener('ready',({device_id})=>{SP.dev=device_id;spUI()});
     p.addListener('not_ready',()=>{SP.dev=null;spUI()});
     p.addListener('player_state_changed',s=>{SP.state=s;spWatch();spUI()});
-    p.addListener('initialization_error',()=>spMsg('這個瀏覽器不支援 Spotify 網頁播放（手機不支援），請用電腦版 Chrome、Edge 或 Firefox。'));
+    p.addListener('initialization_error',()=>{try{p.disconnect()}catch(e){}SP.player=null;SP.remote=true;spRemote();spMsg('這個瀏覽器不能直接在網頁播放，改成遙控你的 Spotify App。')});
     p.addListener('authentication_error',()=>spMsg('Spotify 授權失敗，請到「設定」重新登入。'));
     p.addListener('account_error',()=>spMsg('需要 Spotify Premium 才能在網頁播放。'));
     p.addListener('playback_error',({message})=>spMsg('播放錯誤：'+message));
@@ -909,9 +948,11 @@ async function spPlayList(resume){
   await spWait(700);
   spApi('/me/player/shuffle?state=true&'+d,'PUT').catch(()=>{});
   spApi('/me/player/repeat?state=context&'+d,'PUT').catch(()=>{});
+  SP.player?.kick?.();
 }
 function spArrive(test){
   const sid=spId(SPC.song,'track');
+  if(SP.remote&&SP.player&&!SP.dev&&sid){SP.player.ensure().then(ok=>{if(ok)spArrive(test)});return}
   if(!SP.player||!SP.dev||!sid){if(test)spMsg(!sid?'還沒設定到達歌曲，或連結不是單曲（track）連結。':'播放器還沒連上，請先登入 Spotify。');return}
   try{SP.player.activateElement()}catch(e){}
   const s=SP.state,cur=s?.track_window?.current_track;
@@ -925,7 +966,7 @@ function spArrive(test){
     try{await spApi('/me/player/play?'+d,'PUT',{uris:[SP.arrUri],position_ms:(SPC.from||0)*1000});spApi('/me/player/repeat?state=off&'+d,'PUT').catch(()=>{})}
     catch(e){SP.mode='list';spMsg('播放到達歌曲失敗：'+e.message);spUI()}};
   go();
-  clearInterval(SP.poll);SP.poll=setInterval(()=>{if(SP.mode!=='arrive'){clearInterval(SP.poll);return}SP.player.getCurrentState().then(st=>{if(st){SP.state=st;spWatch()}})},400);
+  if(!SP.remote){clearInterval(SP.poll);SP.poll=setInterval(()=>{if(SP.mode!=='arrive'){clearInterval(SP.poll);return}SP.player.getCurrentState().then(st=>{if(st){SP.state=st;spWatch()}})},400)}
   spUI();
 }
 function spBack(){
@@ -940,25 +981,26 @@ function spWatch(){
   if(!SP.seen)return;
   const to=(SPC.to||0)*1000;
   if(isArr&&to&&!s.paused){const left=to-s.position;if(left<=0){spBack();return}
-    if(left<2000){SP.fading=true;SP.player.setVolume((SPC.vol??0.5)*left/2000).catch(()=>{})}}
+    if(left<2000&&!SP.remote){SP.fading=true;SP.player.setVolume((SPC.vol??0.5)*left/2000).catch(()=>{})}}
   if(!isArr||(s.paused&&s.position===0))spBack();
 }
 function spUI(){
-  const on=!!(SPC.cid&&SPC.tok);$('sp').hidden=!on;$('spOut').disabled=!SPC.tok;$('spTest').disabled=!SP.dev;
+  const on=!!(SPC.cid&&SPC.tok);$('sp').hidden=!on;$('spOut').disabled=!SPC.tok;$('spTest').disabled=!SP.dev&&!(SP.remote&&SP.player);$('spVol').hidden=SP.remote;
   if(!on)return;
   const s=SP.state,cur=s?.track_window?.current_track;
   $('spPlay').textContent=s&&!s.paused?'⏸':'▶';$('spPlay').setAttribute('aria-label',s&&!s.paused?'暫停':'播放');
   $('spName').textContent=cur?cur.name:'遍路歌單';
   const sub=$('spSub');sub.classList.toggle('arr',SP.mode==='arrive');
-  sub.textContent=!SP.dev?'Spotify 連線中…':SP.mode==='arrive'?'抵達札所 · '+(cur?.artists||[]).map(a=>a.name).join('、'):cur?(cur.artists||[]).map(a=>a.name).join('、'):'按 ▶ 開始播放遍路歌單';
+  sub.textContent=!SP.dev?(SP.remote?'按 ▶ 遙控手機的 Spotify App':'Spotify 連線中…'):SP.mode==='arrive'?'抵達札所 · '+(cur?.artists||[]).map(a=>a.name).join('、'):cur?(cur.artists||[]).map(a=>a.name).join('、'):'按 ▶ 開始播放遍路歌單';
   const im=cur?.album?.images||[];const src=(im.slice().sort((a,b)=>(a.width||0)-(b.width||0))[0]||{}).url||'';
   if($('spArt').getAttribute('src')!==src){if(src)$('spArt').src=src;else $('spArt').removeAttribute('src')}
   $('spVol').value=Math.round((SPC.vol??0.5)*100);
 }
-$('spPlay').onclick=()=>{
+$('spPlay').onclick=async()=>{
+  if(SP.remote&&SP.player&&!(await SP.player.ensure()))return;
   if(!SP.player||!SP.dev){spMsg('播放器還沒連上，請稍候。');return}
   try{SP.player.activateElement()}catch(e){}
-  if(SP.state)SP.player.togglePlay();else spPlayList().catch(e=>spMsg('播放失敗：'+e.message));
+  if(SP.state)Promise.resolve(SP.player.togglePlay()).catch(e=>spMsg('播放失敗：'+e.message));else spPlayList().catch(e=>{spMsg('播放失敗：'+e.message);if(SP.remote&&/device/i.test(e.message)){SP.dev=null;SP.player.ensure()}});
 };
 $('spNext').onclick=()=>{if(!SP.player)return;if(SP.mode==='arrive')spBack();else SP.player.nextTrack()};
 $('spVol').oninput=e=>{SPC.vol=e.target.value/100;spSave();SP.player?.setVolume(SPC.vol)};
@@ -979,7 +1021,7 @@ $('spSaveB').onclick=()=>{
   spMsg('已儲存。');spUI();
 };
 $('spTest').onclick=()=>spArrive(true);
-$('spOut').onclick=()=>{delete SPC.tok;spSave();try{SP.player?.disconnect()}catch(e){}SP.player=null;SP.dev=null;SP.state=null;SP.mode='idle';delete window.onSpotifyWebPlaybackSDKReady;spUI();spMsg('已登出 Spotify。')};
+$('spOut').onclick=()=>{delete SPC.tok;spSave();clearTimeout(SP.rtick);try{SP.player?.disconnect()}catch(e){}SP.player=null;SP.dev=null;SP.state=null;SP.mode='idle';delete window.onSpotifyWebPlaybackSDKReady;spUI();spMsg('已登出 Spotify。')};
 spCallback().then(()=>{spUI();spInit()});
 function spHush(){try{if(SP.player&&SP.state&&!SP.state.paused)SP.player.pause()}catch(e){}}
 
