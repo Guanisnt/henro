@@ -94,6 +94,10 @@ dialog form{display:grid;gap:12px}
 .pi .jp{font:600 18px/1.5 "Shippori Mincho",serif}
 .pi .zh{font-size:14px;color:var(--mute)}
 .pi.ok{outline:2px solid color-mix(in srgb,var(--red) 40%,transparent)}
+#wdlg.side{position:fixed;margin:0;inset:auto;left:var(--wx,16px);top:var(--wy,96px);width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;z-index:50}
+#wdlg .drag{cursor:move;user-select:none;touch-action:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#wdlg .drag .small{font-weight:400}#wdlg:not(.side) .drag .small{display:none}#wdlg:not(.side) .drag{cursor:auto}
+#wdlg.side form{gap:10px}#wdlg.side{padding:16px}
 .cols4{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}
 .wb-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 10px}
 .wb-empty{padding:14px;border-radius:10px;background:var(--panel)}
@@ -287,7 +291,7 @@ footer a{color:inherit}
 </form></dialog>
 
 <dialog id="wdlg"><form method="dialog" id="wform">
-  <h3 id="wdT">記單字</h3>
+  <h3 class="drag" id="wdH"><span id="wdT">記單字</span><span class="small">按住這裡可以拖曳</span></h3>
   <div><div class="row between" style="margin-bottom:4px"><label for="wkana" style="margin:0">日文讀音（用英文拼音打，會自動變成假名）</label><span class="seg2" role="group" aria-label="假名種類"><button type="button" id="wHira" class="on">ひらがな</button><button type="button" id="wKata">カタカナ</button></span></div>
     <input type="text" id="wkana" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 arigatou → ありがとう">
     <p class="small" style="margin:4px 0 0">長音打兩次母音或 - （ko-hi- → コーヒー），促音打兩次子音（kitte → きって），ん 打 nn。</p></div>
@@ -864,8 +868,26 @@ function wOpen(w){
   $('wkana').value=w?w.k:'';$('wjp').value=w&&w.jp!==w.k?w.jp:'';$('wzh').value=w?w.zh||'':'';
   const a=Math.max(0,S.cur+1);$('wnote').value=w?w.note||'':'';$('wnote').placeholder=a?`例如：${a}番 ${tp(a).name} 附近的招牌`:'例如：路邊的招牌';
   $('wMsg').textContent=WK()?'':'（拼音轉假名的工具沒有載入，可以直接用日文鍵盤輸入，或重新整理頁面再試）';
-  wBind();wdlg.showModal();$('wkana').focus();
+  wBind();
+  if(innerWidth>900){wdlg.classList.add('side');wPlace();if(!wdlg.open)wdlg.show()}else{wdlg.classList.remove('side');if(!wdlg.open)wdlg.showModal()}
+  $('wkana').focus();
 }
+/* 電腦上不擋住右邊的街景：預設停在左邊地圖上，可拖曳，位置會記住 */
+let WPOS=null;try{WPOS=JSON.parse(localStorage.getItem('henro-wdlg'))}catch(e){}
+function wPlace(){
+  const st=document.querySelector('#v-walk.on .stage'),r=st&&st.getBoundingClientRect();
+  let x=WPOS?WPOS.x:(r?r.left+12:16),y=WPOS?WPOS.y:(r?Math.max(12,r.top+12):96);
+  const w=wdlg.offsetWidth||440,h=wdlg.offsetHeight||600;x=Math.max(0,Math.min(x,innerWidth-w));y=Math.max(0,Math.min(y,innerHeight-h));
+  wdlg.style.setProperty('--wx',x+'px');wdlg.style.setProperty('--wy',y+'px');
+}
+$('wdH').addEventListener('pointerdown',e=>{
+  if(!wdlg.classList.contains('side'))return;
+  const r=wdlg.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;$('wdH').setPointerCapture(e.pointerId);
+  const mv=ev=>{WPOS={x:ev.clientX-dx,y:ev.clientY-dy};wPlace()};
+  const up=()=>{$('wdH').removeEventListener('pointermove',mv);$('wdH').removeEventListener('pointerup',up);try{localStorage.setItem('henro-wdlg',JSON.stringify(WPOS))}catch(e){}};
+  $('wdH').addEventListener('pointermove',mv);$('wdH').addEventListener('pointerup',up);e.preventDefault();
+});
+wdlg.addEventListener('keydown',e=>{if(e.key==='Escape'&&wdlg.classList.contains('side')){e.preventDefault();wdlg.close('cancel')}});
 $('wbAdd').onclick=()=>wOpen();$('wbAdd2').onclick=()=>wOpen();
 $('wSay').onclick=()=>{const k=wKana();if(k)say($('wjp').value.trim()||k)};
 $('wTr').onclick=()=>{const t=$('wjp').value.trim()||wKana();if(!t){$('wMsg').textContent='先輸入讀音或漢字。';return}window.open('https://translate.google.com/?sl=ja&tl=zh-TW&op=translate&text='+encodeURIComponent(t),'henro-tr','popup,width=520,height=640')};
