@@ -89,6 +89,15 @@ dialog form{display:grid;gap:12px}
 .pi .jp{font:600 18px/1.5 "Shippori Mincho",serif}
 .pi .zh{font-size:14px;color:var(--mute)}
 .pi.ok{outline:2px solid color-mix(in srgb,var(--red) 40%,transparent)}
+.cols4{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}
+.wb-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 10px}
+.wb-empty{padding:14px;border-radius:10px;background:var(--panel)}
+.pi .due{font-size:12px;color:var(--red);margin-inline-start:6px}
+.pi .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.kana-prev{font:600 22px/1.4 "Shippori Mincho",serif;min-height:1.4em}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.seg2 button{border:0;border-radius:0;min-height:34px;padding:4px 12px}
+.seg2 button.on{background:var(--ink);color:var(--bg)}
 .quiz{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;margin-bottom:28px}
 .quiz .q{font:800 30px/1.3 "Shippori Mincho",serif}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -195,7 +204,7 @@ footer a{color:inherit}
     </div>
     <div class="gut gb" id="gb" title="拖曳調整寬度，雙擊還原" role="separator" aria-orientation="vertical"></div>
     <div class="col">
-      <div class="row between"><h3 id="segt"></h3><button class="go" id="addS">＋ 途中見聞</button></div>
+      <div class="row between"><h3 id="segt"></h3><span class="row" style="gap:8px"><button id="wbAdd2">＋ 記單字</button><button class="go" id="addS">＋ 途中見聞</button></span></div>
       <p class="small" style="margin:0">在街景看到喜歡的風景：先用系統截圖（Windows：Win+Shift+S；Mac：⌘+Ctrl+Shift+4；iPhone：側邊按鈕＋音量上），再按「＋ 途中見聞」貼上或選照片。會一併記下你在街景的位置與視角。</p>
       <div class="sights" id="sights"></div>
     </div>
@@ -212,10 +221,9 @@ footer a{color:inherit}
 <section class="view" id="v-nihongo"><div class="band">
   <div class="row between" style="margin-bottom:16px"><h2 class="mincho" style="font-size:36px;margin:0">日本語ノート</h2><span class="small" id="voiceMsg"></span><label><input type="checkbox" id="furi" checked> 顯示假名讀音</label></div>
   <div class="quiz" id="quiz"></div>
-  <div class="cols">
-    <div><h3 style="margin-bottom:10px">遍路用語</h3><div class="pl" id="pl-henro"></div></div>
-    <div><h3 style="margin-bottom:10px">日常用語</h3><div class="pl" id="pl-daily"></div></div>
-  </div>
+  <div class="wb-head"><h3 style="margin:0">我的單字本 <span class="small" id="wbN"></span></h3><button class="go" id="wbAdd">＋ 記單字</button></div>
+  <div class="pl" id="wb" style="margin-bottom:28px"></div>
+  <div class="cols cols4" id="plCols"></div>
 </div></section>
 
 <section class="view" id="v-setup"><div class="band">
@@ -273,6 +281,20 @@ footer a{color:inherit}
   <div class="row" style="justify-content:flex-end"><button value="cancel" formnovalidate>取消</button><button class="go" value="ok">儲存</button></div>
 </form></dialog>
 
+<dialog id="wdlg"><form method="dialog" id="wform">
+  <h3 id="wdT">記單字</h3>
+  <div><div class="row between" style="margin-bottom:4px"><label for="wkana" style="margin:0">日文讀音（用英文拼音打，會自動變成假名）</label><span class="seg2" role="group" aria-label="假名種類"><button type="button" id="wHira" class="on">ひらがな</button><button type="button" id="wKata">カタカナ</button></span></div>
+    <input type="text" id="wkana" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 arigatou → ありがとう">
+    <p class="small" style="margin:4px 0 0">長音打兩次母音或 - （ko-hi- → コーヒー），促音打兩次子音（kitte → きって），ん 打 nn。</p></div>
+  <div><label for="wjp">漢字寫法（看到招牌上的字可以照抄，沒有就留空）</label><input type="text" id="wjp" autocomplete="off" placeholder="例如 有難う"></div>
+  <div class="row" style="gap:8px"><button type="button" id="wSay">聽發音</button><button type="button" id="wTr">開 Google 翻譯查意思</button></div>
+  <p class="small" style="margin:0">查意思：電腦上可以把上面的假名反白，按右鍵選「翻譯」；iPhone 長按反白後選「翻譯」。或按「開 Google 翻譯查意思」，會開一個小視窗，查完關掉就回到這裡。</p>
+  <div><label for="wzh">中文意思（可以之後再補）</label><input type="text" id="wzh" autocomplete="off" placeholder="例如 謝謝"></div>
+  <div><label for="wnote">在哪裡看到的（選填）</label><input type="text" id="wnote" autocomplete="off"></div>
+  <p class="small" id="wMsg" style="margin:0"></p>
+  <div class="row" style="justify-content:flex-end"><button value="cancel" formnovalidate>取消</button><button class="go" value="ok" id="wOk">存進單字本</button></div>
+</form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/wanakana@5.3.1/wanakana.min.js" integrity="sha384-ei/skGdXfWHx8zodPeKIHWR7N4qSpIlj3wBwEPMPfw2MvsbEJSFrPMUCPXnEuKSw" crossorigin="anonymous"></script>
 <script>
 {
 const T=`霊山寺|りょうぜんじ|34.159|134.503|霊山寺 (鳴門市)
@@ -366,47 +388,75 @@ const T=`霊山寺|りょうぜんじ|34.159|134.503|霊山寺 (鳴門市)
 const PREF=n=>n<=23?['徳島','発心の道場','ほっしんのどうじょう']:n<=39?['高知','修行の道場','しゅぎょうのどうじょう']:n<=65?['愛媛','菩提の道場','ぼだいのどうじょう']:['香川','涅槃の道場','ねはんのどうじょう'];
 const KORO=[12,20,21,27,60,66,81,82];
 const COAST=[[134.62,34.2],[134.6,34.08],[134.68,33.95],[134.75,33.84],[134.55,33.72],[134.35,33.55],[134.22,33.4],[134.18,33.24],[134.05,33.42],[133.9,33.5],[133.7,33.53],[133.55,33.48],[133.35,33.38],[133.25,33.2],[133.1,33.05],[133.02,32.72],[132.85,32.8],[132.65,32.88],[132.48,32.96],[132.4,33.2],[132.45,33.35],[132.02,33.34],[132.3,33.46],[132.4,33.56],[132.55,33.7],[132.66,33.85],[132.69,33.96],[132.85,34.02],[133.0,34.11],[133.1,34.05],[133.25,33.96],[133.45,33.98],[133.6,34.03],[133.68,34.14],[133.75,34.28],[133.85,34.33],[134.0,34.37],[134.1,34.38],[134.25,34.33],[134.4,34.25],[134.55,34.25]];
-const PH=[
- {id:'h1',c:'henro',jp:'お参りします',k:'おまいりします',zh:'我來參拜了'},
- {id:'h2',c:'henro',jp:'納経をお願いします',k:'のうきょうをおねがいします',zh:'麻煩幫我蓋納經印'},
- {id:'h3',c:'henro',jp:'お接待ありがとうございます',k:'おせったいありがとうございます',zh:'謝謝您的接待（布施）'},
- {id:'h4',c:'henro',jp:'同行二人',k:'どうぎょうににん',zh:'與弘法大師同行的兩人'},
- {id:'h5',c:'henro',jp:'遍路道はどちらですか',k:'へんろみちはどちらですか',zh:'遍路道往哪個方向？'},
- {id:'h6',c:'henro',jp:'次の札所まで何キロですか',k:'つぎのふだしょまでなんキロですか',zh:'到下一個札所幾公里？'},
- {id:'h7',c:'henro',jp:'宿坊に泊まれますか',k:'しゅくぼうにとまれますか',zh:'可以住宿坊嗎？'},
- {id:'h8',c:'henro',jp:'南無大師遍照金剛',k:'なむだいしへんじょうこんごう',zh:'參拜時唱誦的弘法大師寶號'},
- {id:'d1',c:'daily',jp:'おはようございます',k:'おはようございます',zh:'早安'},
- {id:'d2',c:'daily',jp:'すみません',k:'すみません',zh:'不好意思'},
- {id:'d3',c:'daily',jp:'トイレはどこですか',k:'トイレはどこですか',zh:'廁所在哪裡？'},
- {id:'d4',c:'daily',jp:'これをください',k:'これをください',zh:'請給我這個'},
- {id:'d5',c:'daily',jp:'いくらですか',k:'いくらですか',zh:'多少錢？'},
- {id:'d6',c:'daily',jp:'駅はどこですか',k:'えきはどこですか',zh:'車站在哪裡？'},
- {id:'d7',c:'daily',jp:'予約しています',k:'よやくしています',zh:'我有預約'},
- {id:'d8',c:'daily',jp:'写真を撮ってもいいですか',k:'しゃしんをとってもいいですか',zh:'可以拍照嗎？'}
-];
+const PHC=[['greet','打招呼與禮貌'],['shop','購物與吃飯'],['way','問路與交通'],['num','數字與時間']];
+const PH=`greet|d1|おはようございます|おはようございます|早安
+greet|g1|こんにちは|こんにちは|你好（白天見面）
+greet|g2|こんばんは|こんばんは|晚上好（晚上見面）
+greet|g3|ありがとうございます|ありがとうございます|謝謝
+greet|d2|すみません|すみません|不好意思／請問
+greet|g4|ごめんなさい|ごめんなさい|對不起
+greet|g5|はじめまして|はじめまして|初次見面
+greet|g6|私は台湾人です|わたしはたいわんじんです|我是台灣人
+greet|g7|日本語が少し分かります|にほんごがすこしわかります|我懂一點日文
+greet|g8|もう一度お願いします|もういちどおねがいします|麻煩再說一次
+greet|g9|おやすみなさい|おやすみなさい|晚安（睡前）
+greet|g10|さようなら|さようなら|再見
+shop|d4|これをください|これをください|請給我這個
+shop|d5|いくらですか|いくらですか|多少錢？
+shop|s1|お水をください|おみずをください|請給我水
+shop|s2|おすすめは何ですか|おすすめはなんですか|有什麼推薦的？
+shop|s3|お会計をお願いします|おかいけいをおねがいします|麻煩結帳
+shop|s4|カードで払えますか|カードではらえますか|可以刷卡嗎？
+shop|s5|袋はいりません|ふくろはいりません|不用袋子
+shop|s6|いただきます|いただきます|我開動了
+shop|s7|ごちそうさまでした|ごちそうさまでした|謝謝招待（吃完時說）
+shop|s8|おいしいです|おいしいです|很好吃
+shop|d7|予約しています|よやくしています|我有預約
+way|d3|トイレはどこですか|トイレはどこですか|廁所在哪裡？
+way|d6|駅はどこですか|えきはどこですか|車站在哪裡？
+way|w1|コンビニはどこですか|コンビニはどこですか|便利商店在哪裡？
+way|w2|ここはどこですか|ここはどこですか|這裡是哪裡？
+way|w3|まっすぐ行ってください|まっすぐいってください|請直走
+way|w4|右に曲がってください|みぎにまがってください|請右轉
+way|w5|左に曲がってください|ひだりにまがってください|請左轉
+way|w6|歩いて何分ですか|あるいてなんぷんですか|走路要幾分鐘？
+way|w7|このバスは駅に行きますか|このバスはえきにいきますか|這班公車會到車站嗎？
+way|d8|写真を撮ってもいいですか|しゃしんをとってもいいですか|可以拍照嗎？
+way|w8|助けてください|たすけてください|請幫幫我
+num|n1|一、二、三|いち、に、さん|一、二、三
+num|n2|四、五、六|よん、ご、ろく|四、五、六
+num|n3|七、八、九、十|なな、はち、きゅう、じゅう|七、八、九、十
+num|n4|百円|ひゃくえん|一百日圓
+num|n5|千円|せんえん|一千日圓
+num|n6|今何時ですか|いまなんじですか|現在幾點？
+num|n7|今日|きょう|今天
+num|n8|明日|あした|明天
+num|n9|昨日|きのう|昨天
+num|n10|午前・午後|ごぜん・ごご|上午・下午
+num|n11|何時に開きますか|なんじにあきますか|幾點開門？
+num|n12|一人です|ひとりです|一個人（點餐、住宿時說）`.split('\n').map(l=>{const a=l.split('|');return{c:a[0],id:a[1],jp:a[2],k:a[3],zh:a[4]}});
 const HON=`釈迦如来|阿弥陀如来|釈迦如来|大日如来|延命地蔵菩薩|薬師如来|阿弥陀如来|千手観音|釈迦如来|千手観音|薬師如来|虚空蔵菩薩|十一面観音|弥勒菩薩|薬師如来|千手観音|薬師如来|薬師如来|地蔵菩薩|地蔵菩薩|虚空蔵菩薩|薬師如来|薬師如来|虚空蔵菩薩|地蔵菩薩|薬師如来|十一面観音|大日如来|千手観音|阿弥陀如来|文殊菩薩|十一面観音|薬師如来|薬師如来|薬師如来|不動明王|五尊|千手観音|薬師如来|薬師如来|十一面観音|大日如来|千手観音|十一面観音|不動明王|薬師如来|阿弥陀如来|十一面観音|釈迦如来|薬師如来|薬師如来|十一面観音|阿弥陀如来|不動明王|大通智勝如来|地蔵菩薩|阿弥陀如来|千手観音|薬師如来|大日如来|大日如来|十一面観音|毘沙門天|阿弥陀如来|十一面観音|千手観音|薬師如来|阿弥陀如来|聖観音|馬頭観音|千手観音|大日如来|釈迦如来|薬師如来|薬師如来|薬師如来|薬師如来|阿弥陀如来|十一面観音|十一面千手観音|千手観音|千手観音|聖観音|十一面千手観音|聖観音|十一面観音|聖観音|薬師如来`.split('|');
 const HONI={'釈迦如来':['しゃかにょらい','釋迦牟尼佛'],'阿弥陀如来':['あみだにょらい','阿彌陀佛'],'大日如来':['だいにちにょらい','大日如來'],'延命地蔵菩薩':['えんめいじぞうぼさつ','延命地藏菩薩'],'薬師如来':['やくしにょらい','藥師佛'],'千手観音':['せんじゅかんのん','千手觀音'],'虚空蔵菩薩':['こくうぞうぼさつ','虛空藏菩薩'],'十一面観音':['じゅういちめんかんのん','十一面觀音'],'弥勒菩薩':['みろくぼさつ','彌勒菩薩'],'地蔵菩薩':['じぞうぼさつ','地藏菩薩'],'文殊菩薩':['もんじゅぼさつ','文殊菩薩'],'不動明王':['ふどうみょうおう','不動明王'],'五尊':['ごそん','五尊佛（不動明王、觀音、阿彌陀、藥師、地藏）'],'大通智勝如来':['だいつうちしょうにょらい','大通智勝佛'],'毘沙門天':['びしゃもんてん','毘沙門天（多聞天）'],'聖観音':['しょうかんのん','聖觀音'],'馬頭観音':['ばとうかんのん','馬頭觀音'],'十一面千手観音':['じゅういちめんせんじゅかんのん','十一面千手觀音']};
-const VOC=`お遍路さん|おへんろさん|遍路者
-白衣|はくえ|白衣（遍路裝束）
-菅笠|すげがさ|斗笠
-金剛杖|こんごうづえ|金剛杖
-納経帳|のうきょうちょう|納經帳
-御朱印|ごしゅいん|御朱印
-山門|さんもん|山門
-手水舎|ちょうずや|洗手亭
-本堂|ほんどう|本堂
-大師堂|だいしどう|大師堂
-鐘楼|しょうろう|鐘樓
-合掌|がっしょう|合掌
-線香|せんこう|線香
-蝋燭|ろうそく|蠟燭
-お賽銭|おさいせん|香油錢
-お守り|おまもり|護身符
-札所|ふだしょ|札所（參拜點）
-結願|けちがん|結願（走完 88 所）
-宿坊|しゅくぼう|寺院住宿
-遍路小屋|へんろごや|遍路休息小屋
-お接待|おせったい|接待（布施）
+const VOC=`水|みず|水
+お茶|おちゃ|茶
+ご飯|ごはん|飯
+駅|えき|車站
+電車|でんしゃ|電車
+切符|きっぷ|車票
+店|みせ|商店
+財布|さいふ|錢包
+傘|かさ|雨傘
+靴|くつ|鞋子
+荷物|にもつ|行李
+部屋|へや|房間
+病院|びょういん|醫院
+薬|くすり|藥
+天気|てんき|天氣
+友達|ともだち|朋友
+朝|あさ|早上
+夜|よる|晚上
+右|みぎ|右邊
+左|ひだり|左邊
 道|みち|路
 山|やま|山
 海|うみ|海
@@ -611,7 +661,7 @@ function card(){
   if(v)$('showPc').onclick=()=>postcard(t.n);
   if(v)$('note').oninput=e=>{v.t=e.target.value;save()};
   const ph=PH[(t.n-1)%PH.length];
-  $('phr').innerHTML=`<div class="small">今日一句 · ${ph.c==='henro'?'遍路用語':'日常用語'}</div><div class="jp">${ruby(ph.jp,ph.k)}${spk(ph.k)}</div><div class="small">${esc(ph.zh)}</div>`;
+  $('phr').innerHTML=`<div class="small">今日一句 · ${PHN[ph.c]||'日常用語'}</div><div class="jp">${ruby(ph.jp,ph.k)}${spk(ph.k)}</div><div class="small">${esc(ph.zh)}</div>`;
   $('segt').textContent=`${t.n}番 → ${nx.n}番 · ${segKm(t.n).toFixed(1)} km${ROUTE&&ROUTE.km[t.n]?'':'（直線）'}`;
   const list=S.sights.filter(o=>o.after===t.n);
   $('sights').innerHTML=list.length?list.map(sightHTML).join(''):'<p class="small">這段路還沒有見聞。</p>';
@@ -754,21 +804,78 @@ function journal(){
 }
 
 /* ---------- nihongo ---------- */
+const PHN=Object.fromEntries(PHC);
+/* 自建單字本：S.words=[{id,jp,k,zh,note,n,d,box,due}]，box 0-5 依記憶曲線決定下次複習日 */
+if(!Array.isArray(S.words))S.words=[];
+const BOXD=[0,1,3,7,14,30];
+const today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const wDue=w=>w.zh&&(w.due||'')<=today();
 let qz=null;
 function quiz(){
-  if(!qz){const pool=PH.filter(p=>!S.learned[p.id]);const src=pool.length?pool:PH;const a=src[Math.floor(Math.random()*src.length)];const o=[a,...PH.filter(p=>p!==a).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);qz={a,o,ans:null}}
-  const {a,o,ans}=qz;
-  $('quiz').innerHTML=`<div class="small">小測驗 · 這句是什麼意思？（優先出還沒學會的）</div><div class="q">${ruby(a.jp,a.k)}${spk(a.k)}</div><div class="opts">${o.map((p,i)=>`<button data-i="${i}" class="${ans==null?'':p===a?'right':i===ans?'wrong':''}">${esc(p.zh)}</button>`).join('')}</div><div class="row">${ans!=null?`<span class="small">${o[ans]===a?'答對了！':'再記一次：'+esc(a.zh)}</span><button id="qn">下一題</button>`:''}</div>`;
-  $('quiz').querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(qz.ans!=null)return;qz.ans=+b.dataset.i;if(qz.o[qz.ans]===qz.a){S.learned[qz.a.id]=1;save();plist()}quiz()});
+  if(!qz){
+    const ws=S.words.filter(w=>w.zh),due=ws.filter(wDue);
+    const fresh=PH.filter(p=>!S.learned[p.id]);
+    let a,kind;
+    if(due.length&&(Math.random()<.7||!fresh.length)){a=due[Math.floor(Math.random()*due.length)];kind='w'}
+    else{const src=fresh.length?fresh:PH;a=src[Math.floor(Math.random()*src.length)];kind='p'}
+    const others=[...PH,...ws].filter(p=>p!==a&&p.zh!==a.zh);
+    const seen=new Set([a.zh]),opts=[a];
+    for(const p of others.sort(()=>Math.random()-.5)){if(opts.length>=4)break;if(!seen.has(p.zh)){seen.add(p.zh);opts.push(p)}}
+    qz={a,o:opts.sort(()=>Math.random()-.5),ans:null,kind};
+  }
+  const {a,o,ans,kind}=qz,nd=S.words.filter(wDue).length;
+  const tip=kind==='w'?'複習我的單字本':'這句是什麼意思？（優先出還沒學會的）';
+  $('quiz').innerHTML=`<div class="small">小測驗 · ${tip}${nd?` · 單字本今天待複習 ${nd} 個`:''}</div><div class="q">${ruby(a.jp||a.k,a.k)}${spk(a.k)}</div><div class="opts">${o.map((p,i)=>`<button data-i="${i}" class="${ans==null?'':p===a?'right':i===ans?'wrong':''}">${esc(p.zh)}</button>`).join('')}</div><div class="row">${ans!=null?`<span class="small">${o[ans]===a?'答對了！':'再記一次：'+esc(a.zh)}${kind==='w'?(o[ans]===a?`（${BOXD[a.box]} 天後再複習）`:'（等一下會再考）'):''}</span><button id="qn">下一題</button>`:''}</div>`;
+  $('quiz').querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    if(qz.ans!=null)return;qz.ans=+b.dataset.i;const ok=qz.o[qz.ans]===qz.a;
+    if(qz.kind==='w'){const w=qz.a;w.box=ok?Math.min((w.box||0)+1,BOXD.length-1):0;w.due=addDays(BOXD[w.box]);save();wbook()}
+    else if(ok){S.learned[qz.a.id]=1;save();plist()}
+    quiz()});
   if(ans!=null)$('qn').onclick=()=>{qz=null;quiz()};
 }
 function plist(){
-  for(const c of ['henro','daily'])$('pl-'+c).innerHTML=PH.filter(p=>p.c===c).map(p=>`<div class="pi ${S.learned[p.id]?'ok':''}"><div><div class="jp">${ruby(p.jp,p.k)}${spk(p.k)}</div><div class="zh">${esc(p.zh)}</div></div><button data-id="${p.id}">${S.learned[p.id]?'已學會 ✓':'標記學會'}</button></div>`).join('');
-  document.querySelectorAll('.pi button[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(S.learned[id])delete S.learned[id];else S.learned[id]=1;save();plist()});
+  $('plCols').innerHTML=PHC.map(([c,name])=>`<div><h3 style="margin-bottom:10px">${esc(name)}</h3><div class="pl">${PH.filter(p=>p.c===c).map(p=>`<div class="pi ${S.learned[p.id]?'ok':''}"><div><div class="jp">${ruby(p.jp,p.k)}${spk(p.k)}</div><div class="zh">${esc(p.zh)}</div></div><button data-id="${p.id}">${S.learned[p.id]?'已學會 ✓':'標記學會'}</button></div>`).join('')}</div></div>`).join('');
+  $('plCols').querySelectorAll('.pi button[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(S.learned[id])delete S.learned[id];else S.learned[id]=1;save();plist()});
 }
-
+function wbook(){
+  const ws=S.words.slice().sort((x,y)=>(y.id||0)-(x.id||0));
+  $('wbN').textContent=ws.length?`${ws.length} 個`:'';
+  $('wb').innerHTML=ws.length?ws.map(w=>`<div class="pi ${(w.box||0)>=3?'ok':''}"><div><div class="jp">${ruby(w.jp||w.k,w.k)}${spk(w.k)}${wDue(w)?'<span class="due">今天複習</span>':''}</div><div class="zh">${w.zh?esc(w.zh):'<i>還沒填意思</i>'}${w.note?' · '+esc(w.note):''}${w.n?` · ${w.n}番附近`:''} · ${esc(w.d||'')}</div></div><div class="acts"><button data-we="${w.id}">編輯</button><button data-wd="${w.id}">刪除</button></div></div>`).join(''):'<div class="wb-empty small">還沒有單字。走街景時看到不認識的字，按「＋ 記單字」存起來，存了意思的單字會出現在上面的小測驗，照記憶曲線安排複習（答對越多次，隔越久才再考）。</div>';
+  $('wb').querySelectorAll('[data-we]').forEach(b=>b.onclick=()=>wOpen(S.words.find(w=>String(w.id)===b.dataset.we)));
+  $('wb').querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const w=S.words.find(x=>String(x.id)===b.dataset.wd);if(!w||!confirm(`刪除「${w.jp||w.k}」？`))return;S.words=S.words.filter(x=>x!==w);save();if(qz&&qz.a===w)qz=null;wbook();quiz()});
+}
+/* 記單字對話框：拼音→假名用 WanaKana（載入失敗時就當一般輸入框） */
+const wdlg=$('wdlg');let wEdit=null,wKata=false;
+const WK=()=>window.wanakana;
+function wBind(){const el=$('wkana'),wk=WK();if(!wk)return;try{wk.unbind(el)}catch(e){}wk.bind(el,{IMEMode:wKata?'toKatakana':'toHiragana'})}
+function wSetKata(k){wKata=k;$('wHira').classList.toggle('on',!k);$('wKata').classList.toggle('on',k);wBind();$('wkana').focus()}
+$('wHira').onclick=()=>wSetKata(false);$('wKata').onclick=()=>wSetKata(true);
+const wKana=()=>{let v=$('wkana').value.trim();const wk=WK();if(wk&&/[a-z]/i.test(v))v=wKata?wk.toKatakana(v):wk.toKana(v);return v};
+function wOpen(w){
+  wEdit=w||null;
+  $('wdT').textContent=w?'編輯單字':'記單字';$('wOk').textContent=w?'儲存':'存進單字本';
+  $('wkana').value=w?w.k:'';$('wjp').value=w&&w.jp!==w.k?w.jp:'';$('wzh').value=w?w.zh||'':'';
+  const a=Math.max(0,S.cur+1);$('wnote').value=w?w.note||'':'';$('wnote').placeholder=a?`例如：${a}番 ${tp(a).name} 附近的招牌`:'例如：路邊的招牌';
+  $('wMsg').textContent=WK()?'':'（拼音轉假名的工具沒有載入，可以直接用日文鍵盤輸入，或重新整理頁面再試）';
+  wBind();wdlg.showModal();$('wkana').focus();
+}
+$('wbAdd').onclick=()=>wOpen();$('wbAdd2').onclick=()=>wOpen();
+$('wSay').onclick=()=>{const k=wKana();if(k)say($('wjp').value.trim()||k)};
+$('wTr').onclick=()=>{const t=$('wjp').value.trim()||wKana();if(!t){$('wMsg').textContent='先輸入讀音或漢字。';return}window.open('https://translate.google.com/?sl=ja&tl=zh-TW&op=translate&text='+encodeURIComponent(t),'henro-tr','popup,width=520,height=640')};
+$('wform').addEventListener('submit',e=>{
+  if(e.submitter&&e.submitter.value==='ok'){const k=wKana();if(!k){e.preventDefault();$('wMsg').textContent='請先輸入日文讀音。';$('wkana').focus()}}
+});
+wdlg.addEventListener('close',()=>{
+  if(wdlg.returnValue!=='ok')return;
+  const k=wKana();if(!k)return;
+  const jp=$('wjp').value.trim()||k,zh=$('wzh').value.trim(),note=$('wnote').value.trim();
+  if(wEdit){const hadZh=!!wEdit.zh;Object.assign(wEdit,{k,jp,zh,note});if(zh&&!hadZh)wEdit.due=today()}
+  else{const dup=S.words.find(w=>w.k===k&&w.jp===jp);if(dup){Object.assign(dup,{zh:zh||dup.zh,note:note||dup.note})}else S.words.push({id:Date.now(),k,jp,zh,note,n:Math.max(0,S.cur+1)||0,d:today(),box:0,due:today()})}
+  save();if(qz&&wEdit&&qz.a===wEdit)qz=null;wbook();if(!qz||qz.ans==null){qz=null;quiz()}
+});
 /* ---------- render & routing ---------- */
-function render(){goBar();stats();card();drawSvg();drawGoogle();journal();plist();quiz();document.body.classList.toggle('nofuri',!S.furi);$('furi').checked=S.furi}
+function render(){goBar();stats();card();drawSvg();drawGoogle();journal();plist();wbook();quiz();document.body.classList.toggle('nofuri',!S.furi);$('furi').checked=S.furi}
 function route(){if($('pc').open)$('pc').close();const v=location.hash.slice(1)||'walk';const ok=['walk','journal','nihongo','setup'].includes(v)?v:'walk';document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));if(ok==='walk')requestAnimationFrame(drawSvg)}
 addEventListener('hashchange',route);
 $('furi').onchange=e=>{S.furi=e.target.checked;save();document.body.classList.toggle('nofuri',!S.furi)};
@@ -813,7 +920,7 @@ $('impF').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=='henro'||!d.state?.visits)throw 0;
     for(const [k,u] of Object.entries(d.imgs||{}))if(typeof u==='string'&&u.startsWith('data:image/'))await iput('img',String(k),u);
-    S=d.state;save();qz=null;render();
+    S=d.state;if(!Array.isArray(S.words))S.words=[];save();qz=null;render();
     let extra='';const c=d.cfg||{};
     if(c.key&&!KEY){try{localStorage.setItem('henro-key',c.key)}catch(_){}$('key').value=c.key;KEY=c.key;loadGoogle();extra+='，Google 金鑰'}
     if(c.sp?.cid&&!SPC.cid){Object.assign(SPC,c.sp);spSave();$('spCid').value=SPC.cid||'';$('spPl').value=SPC.pl||'';$('spSong').value=SPC.song||'';$('spFrom').value=spFmt(SPC.from);$('spTo').value=spFmt(SPC.to);extra+='，Spotify 設定（還要按「儲存並登入 Spotify」登入一次）'}
