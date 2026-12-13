@@ -83,6 +83,11 @@ dialog form{display:grid;gap:12px}
 .day h4{font:800 22px/1.2 "Shippori Mincho",serif;margin:0 0 4px}
 .day .sight{margin-top:10px;grid-template-columns:200px minmax(0,1fr)}
 .day .sight img,.day .ph{width:200px;height:133px}
+.daypc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:center;margin-top:10px;padding:0;border:0;background:none;text-align:start;cursor:pointer;color:inherit;font:inherit;min-height:0}
+.daypc .pc-pic{width:200px;height:133px;aspect-ratio:auto;border-radius:10px}
+.daypc .pc-pic .big{writing-mode:horizontal-tb;font-size:30px;line-height:1.1;padding-bottom:8px}
+.daypc .pc-pic .seal{right:8px;bottom:8px;width:44px;height:44px;font-size:10px}
+.daypc:hover .pc-pic{outline:2px solid var(--red)}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .pl{display:grid;gap:8px}
 .pi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel)}
@@ -157,7 +162,7 @@ dialog form{display:grid;gap:12px}
 footer{padding:16px max(3vw,16px);font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
 footer a{color:inherit}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr);height:auto}.pane{height:46vh;min-height:300px}.below{grid-template-columns:minmax(0,1fr)}.gut{display:none}}
-@media(max-width:600px){.cols,.opts{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr);gap:4px}.day .sight{grid-template-columns:minmax(0,1fr)}.day .sight img,.day .ph{width:100%;height:auto;aspect-ratio:3/2}.stats{margin-inline-start:0}}
+@media(max-width:600px){.daypc{grid-template-columns:minmax(0,1fr)}.daypc .pc-pic{width:100%;height:auto;aspect-ratio:3/2}.cols,.opts{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr);gap:4px}.day .sight{grid-template-columns:minmax(0,1fr)}.day .sight img,.day .ph{width:100%;height:auto;aspect-ratio:3/2}.stats{margin-inline-start:0}}
 .sp{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:12px;max-width:min(440px,100%)}
 .sp img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--land);flex:none}
 .sp .t{display:grid;line-height:1.25;min-width:0;width:170px}
@@ -798,9 +803,10 @@ function journal(){
   const pre=S.sights.filter(o=>o.after===0);
   if(pre.length)out.push(`<div class="day"><time></time><div><h4>出發前</h4>${pre.map(sightHTML).join('')}</div></div>`);
   for(let n=1;n<=S.cur+1;n++){const t=tp(n),v=S.visits[n]||{};const ss=S.sights.filter(o=>o.after===n);
-    out.push(`<div class="day"><time>${esc(v.d||'')}</time><div><h4>${n}番 ${ruby(t.name,t.kana)}</h4>${v.t?`<p style="margin:0">${esc(v.t)}</p>`:''}${ss.map(sightHTML).join('')}</div></div>`)}
+    out.push(`<div class="day"><time>${esc(v.d||'')}</time><div><h4>${n}番 ${ruby(t.name,t.kana)}</h4>${v.t?`<p style="margin:0">${esc(v.t)}</p>`:''}${S.visits[n]&&!ss.some(o=>String(o.id)===v.pcImg)?`<button type="button" class="daypc" data-pc="${n}"><div class="pc-pic">${v.pcImg?`<img data-img="${esc(v.pcImg)}" alt="${n}番明信片">`:`<div class="big">${esc(t.name)}</div>`}<div class="seal">${n}番<br>納経</div></div><div><b>札所明信片</b><p class="small" style="margin:2px 0 0">點一下打開明信片${v.pcImg?'':'，可以換成你的截圖'}</p></div></button>`:''}${ss.map(sightHTML).join('')}</div></div>`)}
   $('days').innerHTML=out.length?out.reverse().join(''):'<p>還沒開始。到「遍路」頁，在 1 番霊山寺按「抵達，蓋納經印」就出發了。</p>';
   bindSights($('days'));
+  $('days').querySelectorAll('.daypc').forEach(b=>b.onclick=()=>postcard(+b.dataset.pc));
 }
 
 /* ---------- nihongo ---------- */
